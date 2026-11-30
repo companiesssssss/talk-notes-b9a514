@@ -103,10 +103,13 @@ button { cursor: pointer; touch-action: manipulation; }
 .skipnow .cue.cut1 .en, .skipnow .cue.cut2 .en { text-decoration: line-through; color: var(--bad); }
 .cue .hk { font-size: max(11px, .55em); color: var(--dim); font-weight: 500; vertical-align: .2em; margin-left: .3em; }
 /* follow my voice (1 Dec): colour and background only, so the cue sizes never change */
-#cues.follow .cue { border-radius: 8px; }
-#cues.follow .cue.now { background: var(--panel2); background: color-mix(in srgb, var(--kian) 16%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kian) 55%, transparent); }
+/* 2 Dec (Kian): the line before and after stay bright with the current one; the current one is a little bigger.
+   Every follow line keeps 7% room on the right, so the 1.07x line never runs past the edge (transform: no layout change). */
+#cues.follow .cue { border-radius: 8px; padding-right: 7%; transform-origin: 0 50%; }
+#cues.follow .cue.near { background: var(--panel); background: color-mix(in srgb, var(--kian) 8%, var(--bg)); }
+#cues.follow .cue.now { background: var(--panel2); background: color-mix(in srgb, var(--kian) 18%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kian) 55%, transparent); transform: scale(1.07); position: relative; z-index: 1; }
 #cues.follow .cue.past .en, #cues.follow .cue.past .mk, #cues.follow .cue.past .zh, #cues.follow .cue.past .hk, #cues.follow .cue.past .re { color: var(--dim); }
-@media (prefers-reduced-motion: no-preference) { #cues.follow .cue { transition: background-color .15s, color .15s; } }
+@media (prefers-reduced-motion: no-preference) { #cues.follow .cue { transition: background-color .15s, color .15s, transform .15s; } }
 #tNext.ready { box-shadow: 0 0 0 3px var(--ok); }
 .pacerow { display: flex; align-items: center; gap: 8px; } .pacerow .paceinfo { flex: 1; min-width: 0; }
 #followArm { flex: none; height: 22px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); color: var(--sub); font-size: 14px; line-height: 1; }
@@ -828,8 +831,10 @@ function paceTick() {
   const skip = behind > -8 && p && t > p.cum - 8;
   const late = p ? Math.round(t - (p.cum - p.budget)) : 0;
   info.className = 'paceinfo' + (skip ? ' behind' : '');
-  if (p) info.textContent = (skip ? 'Behind: skip the crossed lines · ' : 'On time · ') + 'this slide should end by ' + mmss(p.cum);
-  else info.textContent = t > 180 ? 'Over 3:00: say “Alex will answer it.” now' : 'Hand over by ' + mmss(TALK.plan[TALK.plan.length - 1].cum);
+  const sh = !$('#followArm').hidden;   // beside the follow chip: short words, so the line never wraps
+  if (p) info.textContent = sh ? (skip ? 'Behind · skip crossed · ' : 'On time · by ') + mmss(p.cum)
+    : (skip ? 'Behind: skip the crossed lines · ' : 'On time · ') + 'this slide should end by ' + mmss(p.cum);
+  else info.textContent = t > 180 ? (sh ? 'Over 3:00 · Alex now' : 'Over 3:00: say “Alex will answer it.” now') : 'Hand over by ' + mmss(TALK.plan[TALK.plan.length - 1].cum);
   $('#cues').classList.toggle('skipnow', !!skip);
 }
 setInterval(() => { if (S.t0) { paceTick(); updBackTalk(); } followTick(); }, 500);
@@ -872,7 +877,7 @@ $('#backTalkBtn').addEventListener('click', () => showTab('talk'));
 // The 👂 tap makes the page's one recognizer (muted); Start turns the follower on; the highlight shows the cue he is
 // saying, forward only, within the shown slide; the Next button gets a ring when the next slide has clearly started.
 // It never changes the slide, never scrolls, never makes a sound. If the mic stops, the screen goes back to today's look.
-const FW = { state: 'off', F: null, model: null, lastRes: null, heardAt: 0 };
+const FW = { state: 'off', F: null, model: null, lastRes: null, heardAt: 0, hold: false };   // hold: keep the follow layout until the talk ends
 const fwRes = R => R ? Array.from(R, r => ({ t: r[0] ? r[0].transcript : '', f: !!r.isFinal })) : [];
 function followAvail() { return !IN_FRAME && webMicOk(); }
 function followArmed() { return FW.state !== 'off' && FW.state !== 'lost'; }
@@ -890,16 +895,20 @@ function followArm() {
   FW.F = TalkFollow.makeFollower(FW.model); FW.F.onChange = () => followPaint();
   FW.state = 'armed'; FW.heardAt = Date.now(); followPaint();
 }
-$('#followArm').addEventListener('click', followArm);
+$('#followArm').addEventListener('click', () => { if (S.t0) followQuickOff(); else followArm(); });
+// quick off during the talk: the highlight goes, the screen is today's again; the setting stays on for the next run and
+// on iPhone the listening session stays alive (muted) for the Q&A mic
+function followQuickOff() { if (!S.t0) return; followOff(); paceTick(); }
 // every engine call is guarded: Start, Next, Back, Done and tab changes never depend on the follower
 function followSafe(fn) { try { fn(); } catch (e) { followLost(); } }
 function followStart() {
   if (!followArmed() || !FW.F) return;
   const now = Date.now();
+  FW.hold = true;
   followSafe(() => { FW.F.start(0, now); FW.F.resume(fwRes(FW.lastRes), now); FW.state = 'listening'; FW.heardAt = now; });   // only words after Start count
 }
 function followScreen() { if (FW.F && FW.F.on) followSafe(() => FW.F.setScreen(S.screen, Date.now())); }
-function followEnd() { if (FW.F && FW.F.on) followSafe(() => FW.F.stop(Date.now())); if (followArmed()) FW.state = 'armed'; followPaint(); }
+function followEnd() { FW.hold = false; if (FW.F && FW.F.on) followSafe(() => FW.F.stop(Date.now())); if (followArmed()) FW.state = 'armed'; followPaint(); }
 function followTab(t) {
   const F = FW.F; if (!F || !F.on) return;
   followSafe(() => {
@@ -937,14 +946,22 @@ function followPaint() {
   dot.className = 'dot fdot' + (FW.state === 'listening' ? ' fon' : FW.state === 'lost' ? ' flost' : '');
   dot.title = { armed: 'Follow: ready, starts with Start', listening: 'Follow: listening', idle: 'Follow: no words heard', paused: 'Follow: paused', lost: 'Follow: the mic stopped, talk as usual' }[FW.state] || '';
   const arm = $('#followArm');
-  arm.hidden = !(S.follow && !S.t0 && followAvail());
-  arm.textContent = followArmed() ? '👂 Ready' : followNeedsRestart() ? '👂 Restart Safari' : FW.state === 'lost' ? '👂 Try again' : '👂 Follow';
+  const quick = !!S.t0 && (FW.state === 'listening' || FW.state === 'idle');   // during the talk: one tap turns follow off
+  arm.hidden = !(S.follow && followAvail() && (!S.t0 || quick));
+  arm.textContent = quick ? '✕ 跟读' : followArmed() ? '👂 Ready' : followNeedsRestart() ? '👂 Restart Safari' : FW.state === 'lost' ? '👂 Try again' : '👂 Follow';
   arm.title = followNeedsRestart() ? 'This iPhone can listen only once per Safari launch: close Safari fully, reopen this page, then tap 👂' : '';
-  const box = $('#cues'); box.classList.toggle('follow', on);
+  const box = $('#cues'), want = on || (FW.hold && !!S.t0), had = box.classList.contains('follow');
+  box.classList.toggle('follow', want);
+  if (had !== want) fitCues();             // the follow layout (7% room on the right) is fitted once: at 👂, not mid-talk
   const F = FW.F;
   const show = !!(F && F.on && !F.paused && FW.state === 'listening' && S.tab === 'talk' && F.screen === S.screen && (F.d > 0 || F.matchedAt >= F.enteredAt));
   let i = 0;
-  for (const c of box.children) { c.classList.toggle('past', show && i < F.d); c.classList.toggle('now', show && i === F.d); i++; }
+  for (const c of box.children) {
+    c.classList.toggle('past', show && i < F.d - 1);
+    c.classList.toggle('near', show && (i === F.d - 1 || i === F.d + 1));
+    c.classList.toggle('now', show && i === F.d);
+    i++;
+  }
   $('#tNext').classList.toggle('ready', !!(show && F.glow));
 }
 function updBackTalk() {
@@ -1360,7 +1377,7 @@ function renderPrep() {
   const fp = el('div', { class: 'panel' }, el('h2', { text: 'Follow my voice · 跟读高亮' }));
   if (followAvail()) {
     fp.append(el('div', { class: 'btns' }, el('button', { class: 'btn' + (S.follow ? ' primary' : ''), onclick: () => { S.follow = !S.follow; if (!S.follow) followOff(); save(); renderPrep(); followPaint(); }, text: 'Follow ' + (S.follow ? 'on' : 'off') })));
-    fp.append(el('p', { class: 'stat', text: 'On Talk, tap 👂 before your turn (on Cemre’s last slide): it listens but does nothing until Start. The line you are saying gets a grey band; lines you have said turn grey; it never jumps back and never turns the page; Next gets a green ring when you have started the next slide. Dot: grey = ready or no words, amber = following, red ring = the mic stopped (just talk as usual).' }));
+    fp.append(el('p', { class: 'stat', text: 'On Talk, tap 👂 before your turn (on Cemre’s last slide): it listens but does nothing until Start. The line you are saying is a little bigger, and it and the lines just before and after are lit together; earlier lines turn grey. It never jumps back and never turns the page; Next gets a green ring when you have started the next slide. During the talk, ✕ 跟读 (top right of the cues) turns it off at once. Dot: grey = ready or no words, amber = following, red ring = the mic stopped (just talk as usual).' }));
     fp.append(el('p', { class: 'stat', text: '用前：Siri 或听写打开（English Australia）；Safari aA → 网站设置 → 麦克风 → 允许；上课前彻底关掉 Safari 再打开这一页，之后先别试麦克风；锁屏或切换 App 会让它停。课上用之前先问 Mr Heath，并自己练一遍。' }));
   } else fp.append(el('p', { class: 'stat', text: 'Only in Safari or Chrome with the GitHub Pages link (not inside Claude), where the page can use the mic itself.' }));
   b.append(fp);
