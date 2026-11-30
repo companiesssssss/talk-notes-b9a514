@@ -62,12 +62,14 @@ button { cursor: pointer; touch-action: manipulation; }
 .iconbtn { min-width: 44px; min-height: 44px; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 0 10px; }
 
 /* tabs */
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--panel);
+.tabs { display: grid; grid-template-columns: 1.3fr 1.3fr .7fr .7fr;   /* Talk and Q&A first; Practice, Prep smaller */ border-top: 1px solid var(--line); background: var(--panel);
   padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 .tabs button { min-height: 60px; border: 0; background: none; font-size: 17px; font-weight: 600; color: var(--sub); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .tabs button span { font-size: 13px; font-weight: 500; }
 .tabs button[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 3px 0 var(--kian); }
 .tabs button[hidden] { display: none; }
+.tabs button[data-tab="practice"], .tabs button[data-tab="prep"] { font-size: 14px; font-weight: 500; }
+.tabs button[data-tab="practice"] span, .tabs button[data-tab="prep"] span { font-size: 11px; }
 .view { min-height: 0; overflow: hidden; position: relative; }
 .view[hidden] { display: none !important; }
 .scroll { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-block: 12px 24px; }
@@ -212,6 +214,10 @@ textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px soli
 .best .ra { font-size: 18px; line-height: 1.3; -webkit-line-clamp: 3; }
 .best .cz { font-size: 15px; color: var(--sub); -webkit-line-clamp: 2; }
 #liveMore .rq { -webkit-line-clamp: 2; }
+#liveFollow .row { min-height: 48px; border-style: dashed; }
+#liveFollow .rq { font-size: 17px; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+#liveFollow .of { font-size: 13px; color: var(--sub); }
+#liveFollow:empty { display: none; }
 /* phones whose browser can't lend the page its mic: the question comes in through the keyboard's own 🎤 */
 #liveType { flex: 1; min-width: 0; min-height: 50px; height: 50px; resize: none; line-height: 1.3; padding: 6px 12px;
   border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 17px; }
@@ -259,6 +265,7 @@ textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px soli
       <div class="heard" id="liveHeard"></div>
       <div id="liveBest"></div>
       <div class="list" id="liveMore"></div>
+      <div class="list" id="liveFollow"></div>
     </div>
     <div class="buy wrap">
       <button class="say" id="buySay" aria-label="Next time-gaining phrase"><small>Buy time · tap for another</small><span id="buyText"></span></button>
@@ -356,6 +363,7 @@ function updateWhere() {
   else if (S.tab === 'practice') w.replaceChildren('Practice ', el('small', { text: '· not for class' }));
   else w.replaceChildren('Prep ', el('small', { text: '· before class' }));
   $('#tabPractice').hidden = !!S.classMode;
+  document.querySelector('.tabs').style.gridTemplateColumns = S.classMode ? '1.3fr 1.3fr .7fr' : '';
 }
 
 // ------------------------------------------------------------------ wake lock
@@ -595,6 +603,7 @@ function openCard(id, host = $('#qa')) {
   const c = BANK.cards.find(x => x.id === id);
   if (!c) return;
   S.recent = [id, ...S.recent.filter(x => x !== id)].slice(0, 8); save();
+  live.lastCard = id; live.lastAt = Date.now();    // its follow-ups come first in the next suggestions
   if (drillFind && drillFind.id === id) finishFind(true);
   const body = el('div', { class: 'scroll wrap card' });
   body.append(el('div', { class: 'q', text: c.q }));
@@ -632,7 +641,7 @@ function openCard(id, host = $('#qa')) {
   if (c.pron) body.append(el('div', { class: 'box' }, el('h3', { text: 'Pronunciation' }), el('div', { text: c.pron })));
   const pinned = S.pins.includes(id);
   const btns = [[pinned ? '★ Unpin' : '☆ Pin', ov => { S.pins = pinned ? S.pins.filter(x => x !== id) : [id, ...S.pins]; save(); ov.remove(); openCard(id, host); renderChips(); }], ['Back to list', null, true]];
-  if (!S.classMode && speech.ok()) btns.unshift(['▶ Hear', () => speech.say(c.short)]);
+  if (!S.classMode && speech.ok() && !live.webAlive) btns.unshift(['▶ Hear', () => speech.say(c.short)]);   // speech output would cut the mic
   overlay(host, catName(c.cat), body, btns);
 }
 function openFrames(host = $('#qa')) {
@@ -914,7 +923,7 @@ function liveKey(text) {
 // "turn it in" for Turnitin, "a I" for AI, "cheated" where the cards say "cheating"). Before the usual score, what it
 // typed is snapped to the bank's own words: known mis-hearings, split or spelled-out words joined, spoken numbers,
 // word endings, and words that sound like a rare bank word. The typed search box is not changed.
-const LM = { alias: true, join: true, num: true, stem: true, sound: true, prior: 0, bag: 0.4, old: 0.25 };   // weights tuned on test questions (30 Nov)
+const LM = { alias: true, join: true, num: true, stem: true, sound: true, prior: 0, bag: 0.4, old: 0.25, ctx: 1, ctxAdd: 0.3, fshow: 0.3 };   // weights tuned on test questions (30 Nov)
 // likely mis-hearings of the bank's names and acronyms (bank word: heard forms), checked against the bank's own words
 const DICT_ALIAS = {"ai":"a i","ban":"band|bands","uni":"you knee|you knees","acu":"a c u|ac u|a cu|ac you|ace you|australian catholic university|australian catholic uni","teqsa":"tech sa|tech sir|tech saw|tech sar|tech sur|tex a|texa|teksa|tek sa|tecsa","turnitin":"turn it in|turned it in|turnit in|turn itin","chatgpt":"chat gpt|chat g p t|chat gbt|chat g b t|chatgbt|chad gpt|chat jpt","gpt":"g p t|g b t|gbt","deepseek":"deep seek|deep sick|deep sea|deepsea","deepl":"deep l|deep el|deep ell|deeple","deepfake":"deep fake","deepfakes":"deep fakes","fitzgerald":"fitz gerald|fits gerald","curtin":"curtain|kurtin","deloitte":"deloit|deloite|de loit|de loyt|delight|de light","nsweduchat":"nsw edu chat|nsw educhat|n s w educhat|new south wales educhat|nsw education chat|edu chat|educhat","edchat":"ed chat","quillbot":"quill bot|quil bot|quilbot|kill bot","grammarly":"grammar lee|grammar ly|grammerly|grammar li","copilot":"co pilot|co pilots","doubao":"dou bao|dough bao|dough bow|doe bao|doe bow|do bao|dobao|dow bao","kimi":"kimmy|kimmie|kimy","qwen":"kwen|q wen|quen|chwen|qianwen|q when","yuanbao":"yuan bao|yuan bow|yuen bao|yuanbow","anthropic":"and tropic|an tropic|anthropics|entropic","openai":"open ai|open a i|open eye","claude":"clawed|claud","oecd":"o e c d|oh e c d|o e cd|oe cd|o ecd","unesco":"you nesco|u nesco|unisco|you ness co","aero":"a e r o|air o|airo","hepi":"h e p i|heppy|heppie|hepy|heppi","talis":"tallis|talus|tallies","robodebt":"robo debt|robot debt|robo dept|robo det|robo debts","cemre":"jemre|jemra|jemrah|jem ray|gem ray|gemra|jem re|gemma","kian":"keon|kean|keyan|kion|kyan|kiaan|keane|ken","heredia":"eredia|heridia|herredia","mello":"mellow|melo|demello|de mellow|de melo","bergin":"burgin|bergen|burgen|bergan","unsw":"u n s w|u nsw|un sw|you n s w|u ns w","une":"u n e|you n e|u ne|university of new england|uni of new england","kpmg":"k p m g|kp mg|kpm g|k pmg|kp m g","ielts":"eyelets|eye elts|i elts|eye lts","toefl":"toe full|toeful|tofel|toffel|toe fl","pte":"p t e|pt e|p te|pearson test of english","csiro":"cs iro|csi ro|c s i ro|csi r o","centrelink":"centre link|center link|centerlink","esafety":"e safety","oaic":"o a i c|o ai c|oai c|o aic|information commissioner","aap":"a a p|double a p|aa p|australian associated press","nsw":"n s w|n sw|ns w","anu":"a n u|a nu|australian national university","jcu":"j c u|jc u|j cu|james cook university|james cook uni","qut":"q u t|q ut|qu t|queensland university of technology","uwa":"u w a|u wa|uw a|university of western australia","wsu":"w s u|ws u|western sydney university|western sydney uni","usyd":"u syd|u sid","unimelb":"uni melb","llm":"l l m|ll m|l lm","genai":"gen ai|gen a i|jen ai","apa":"a p a|ap a|a pa","eal":"e a l|ea l","esl":"e s l|es l|e sl","eap":"e a p|e ap|ea p","pnas":"p n a s|pn as|p n as|pna s","twh":"terawatt hours|terawatt hour|tera watt hours|terra watt hours|t w h","gaokao":"gao kao|gow cow|gao cow|gaokow|gow kao|go cow","fudan":"fu dan|foo dan|foodan","macao":"macau","tiktok":"tik tok|tick tock|tic toc","proctorio":"proctor io|proctor rio|procter io|proctoreo","albanese":"albo|albanesi|albaneezy|albanezy","clare":"claire|clair","mcguirk":"mcgurk|mc guirk|mc gurk|mcgirk|macgurk","bastani":"bastiani|bustani|bass tani|bastany","wandjina":"wanjina|wan jina|wondjina|won jina|wand jina","maori":"mauri|mowry","arxiv":"ar xiv","chatbot":"chat bot","chatbots":"chat bots","cyberbullying":"cyber bullying","proofreading":"proof reading","ghostwriting":"ghost writing","guardrails":"guard rails|guardrail|guard rail","wellbeing":"well being"};
 let LV = null;   // built once per bank
@@ -1045,7 +1054,15 @@ function liveIndex() {
   for (const w in df) idf[w] = Math.log(1 + n / df[w]);
   const len = set => Math.sqrt([...set].reduce((s, w) => s + (idf[w] || 0) ** 2, 0)) || 1;
   for (const x of cards) { x.pl = x.phr.map(len); x.bl = len(x.bag); }
-  LX = { bank: BANK, cards, idf, vocab: Object.keys(idf) };
+  // each card's follow-up questions, matched on their own question (and lightly on their answer)
+  const follows = [];
+  for (const x of cards) (x.c.follow || []).forEach((f, j) => {
+    const p = new Set(contentStems(f.q || ''));
+    if (!p.size) return;
+    const bag = new Set([...p, ...contentStems(f.a || '')]);
+    follows.push({ c: x.c, j, f, p, bag, pl: len(p), bl: len(bag) });
+  });
+  LX = { bank: BANK, cards, follows, idf, vocab: Object.keys(idf) };
   return LX;
 }
 function liveQuery(toks, X) {   // query stems; a word the bank never uses is matched to its closest bank word at reduced weight
@@ -1064,13 +1081,15 @@ function liveQuery(toks, X) {   // query stems; a word the bank never uses is ma
   }
   return q;
 }
-// the closest cards for what the mic or the keyboard's 🎤 wrote: only the last 30 words count
-function liveMatch(text) {
+// the closest cards (and follow-ups) for what the mic or the keyboard's 🎤 wrote: only the last 30 words count
+function liveMatch(text, n = 3) { return liveRank(text).cards.slice(0, n); }
+function liveRank(text, extra = '') {
+  const none = { cards: [], follows: [] };
   const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-  const toks = liveTokens(words.slice(-30).join(' '));
-  if (!toks.length) return [];
+  const toks = liveTokens(words.slice(-30).join(' ')).concat(extra ? liveTokens(extra) : []);
+  if (!toks.length) return none;
   const X = liveIndex(), q = liveQuery(toks, X);
-  if (!q.size) return [];
+  if (!q.size) return none;
   const ql = Math.sqrt([...q].reduce((s, [w, g]) => s + (g * X.idf[w]) ** 2, 0)) || 1;
   const sim = (set, l) => { let m = 0; for (const [w, g] of q) if (set.has(w)) m += g * X.idf[w] ** 2; return m / (ql * l); };
   // plus the typed search's own score over all the card's words, scaled so the best card gets 1
@@ -1083,7 +1102,16 @@ function liveMatch(text) {
     const s = (best + LM.bag * sim(x.bag, x.bl) + (old ? LM.old * old[k] / oldMax : 0)) * (1 + LM.prior * ((x.c.likely || 3) - 3));
     if (s > 0) out.push([s, x.c]);
   });
-  return out.sort((a, b) => b[0] - a[0]).slice(0, 3);
+  // follow-ups: the card just answered (opened in the last 5 minutes) is where the next question most likely comes from
+  const recent = live.lastCard && Date.now() - live.lastAt < 300000 ? live.lastCard : null;
+  const fol = [];
+  for (const f of X.follows) {
+    let s = sim(f.p, f.pl) + LM.bag * sim(f.bag, f.bl);
+    if (s <= 0) continue;
+    if (f.c.id === recent) s = s * (1 + LM.ctx) + LM.ctxAdd;
+    fol.push([s, f]);
+  }
+  return { cards: out.sort((a, b) => b[0] - a[0]), follows: fol.sort((a, b) => b[0] - a[0]) };
 }
 // Where the 🎤 gets its words, in order: (1) claude.ai's dictation (Chrome or Edge on a computer); (2) the browser's
 // own speech recognition, only where the frame lets the page use the mic; (3) everywhere else (every iPhone browser,
@@ -1134,7 +1162,8 @@ function liveState(on, reason) {
   renderLive();
 }
 function liveStart() {
-  live.userStop = false; live.text = ''; live.partial = ''; live.at = Date.now(); live.msg = '';
+  live.userStop = false; live.text = ''; live.partial = ''; live.alt = ''; live.at = Date.now(); live.msg = '';
+  keepAwake();                             // a locked screen would stop the mic
   if (dict && !live.dictOff) {    // the page's own dictation: started straight from the tap, nothing awaited before it
     live.mode = 'dict'; dictTarget = liveRoute;
     dict.start().catch(e => {
@@ -1157,7 +1186,7 @@ function liveStart() {
   if (live.rec) { const old = live.rec; live.rec = null; try { old.abort(); } catch (e) {} }
   try {
     const r = new WSR();
-    r.lang = 'en-AU'; r.continuous = true; r.interimResults = true;
+    r.lang = 'en-AU'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 4;   // soft voices: more guesses
     live.muted = false; web.base = 0; web.len = 0; web.carry = '';
     r.onstart = () => {                    // each session (and each restart) begins a new results list
       if (live.rec !== r) return;
@@ -1173,9 +1202,14 @@ function liveStart() {
       const now = Date.now();
       if (now - live.at > 6000 && (live.text || live.partial)) { web.base = e.resultIndex; web.carry = ''; }
       live.at = now;
-      const fin = [], tmp = [];
-      for (let i = web.base; i < e.results.length; i++) (e.results[i].isFinal ? fin : tmp).push(e.results[i][0].transcript.trim());
+      const fin = [], tmp = [], alt = [];
+      for (let i = web.base; i < e.results.length; i++) {
+        const x = e.results[i];
+        (x.isFinal ? fin : tmp).push(x[0].transcript.trim());
+        for (let a = 1; a < x.length; a++) if (x[a] && x[a].transcript) alt.push(x[a].transcript.trim());
+      }
       live.text = [web.carry, ...fin].filter(Boolean).join(' '); live.partial = tmp.join(' ');
+      live.alt = alt.slice(-12).join(' ');     // the phone's other guesses: used for matching, not shown
       clearTimeout(live.timer); live.timer = setTimeout(renderLive, 180);
     };
     r.onerror = e => {
@@ -1220,7 +1254,7 @@ function kbdInput() {
 }
 function liveStop() {
   if (live.mode === 'web' && IOS && live.rec && live.webAlive) {   // iPhone: pause only; the session keeps running
-    live.muted = true; live.text = ''; live.partial = ''; liveState(false); return;
+    live.muted = true; live.text = ''; live.partial = ''; live.alt = ''; liveState(false); return;
   }
   live.userStop = true;
   if (live.mode === 'dict' && dict) dict.stop().catch(() => {});
@@ -1235,7 +1269,7 @@ function liveOpen(id) {
   if (live.mode === 'kbd') { kbdClear(); renderLive(); }   // that question is answered: the next 🎤 starts clean
   openCard(id);
 }
-function kbdClear() { $('#liveType').value = ''; kbd.base = 0; kbd.prev = ''; live.text = ''; live.partial = ''; }
+function kbdClear() { $('#liveType').value = ''; kbd.base = 0; kbd.prev = ''; live.text = ''; live.partial = ''; live.alt = ''; }
 function renderLive() {
   const box = $('#live');
   const words = (live.text + ' ' + live.partial).trim().split(/\s+/).filter(Boolean);
@@ -1265,13 +1299,13 @@ function renderLive() {
   const heard = $('#liveHeard');
   heard.textContent = win && !kb ? (words.length > 30 ? '… ' : '') + '“' + win + '”' : '';
   heard.scrollTop = heard.scrollHeight;     // the newest words stay in view
-  const best = $('#liveBest'), more = $('#liveMore');
-  const sig = win + '|' + (S.zh ? 1 : 0);
+  const best = $('#liveBest'), more = $('#liveMore'), folBox = $('#liveFollow');
+  const sig = win + '|' + (live.alt || '') + '|' + (S.zh ? 1 : 0) + '|' + (live.lastCard || '') + '|' + (kb && live.on ? 1 : 0);
   if (sig === live.sig) return;            // same words: the cards stay put, so a tap on one is never lost to a redraw
   live.sig = sig;
-  best.replaceChildren(); more.replaceChildren();
+  best.replaceChildren(); more.replaceChildren(); folBox.replaceChildren();
   if (!win) return;
-  const top = liveMatch(win);
+  const R = liveRank(win, live.mode === 'web' ? live.alt : ''), top = R.cards.slice(0, kb && live.on ? 3 : 5);
   if (!top.length) { best.append(el('div', { class: 'empty', text: 'No close card yet. If nothing fits: Not in my notes.' })); return; }
   const [s0, c0] = top[0];
   const sure = top.length < 2 || s0 >= top[1][0] * 1.3;
@@ -1280,6 +1314,20 @@ function renderLive() {
     el('span', { class: 'rq', text: c0.q }), el('span', { class: 'ra', text: c0.short }),
     S.zh && c0.cue_zh ? el('span', { class: 'cz', text: c0.cue_zh }) : null));
   for (const [, c] of top.slice(1)) more.append(el('button', { class: 'row', onclick: () => liveOpen(c.id) }, el('span', { class: 'rq', text: c.q })));
+  // follow-ups close to the best card's score (or from the card just answered), so Kian can pick one if it fits
+  const fs = R.follows.filter(([s]) => s >= LM.fshow * s0).slice(0, kb && live.on ? 2 : 3);
+  const folFirst = fs.length && fs[0][0] >= (top[1] ? top[1][0] : 0);   // a likely follow-up goes above the other cards
+  more.style.order = folFirst ? 2 : ''; folBox.style.order = folFirst ? 1 : 3;
+  for (const [, f] of fs) folBox.append(el('button', { class: 'row fol', onclick: () => liveOpenFollow(f) },
+    el('span', { class: 'rq', text: '↳ ' + f.f.q }), el('span', { class: 'of', text: 'follow-up · ' + f.c.q })));
+}
+function liveOpenFollow(f) {          // the follow-up's own answer, with the way to its full card
+  liveStop();
+  if (live.mode === 'kbd') { kbdClear(); renderLive(); }
+  live.lastCard = f.c.id; live.lastAt = Date.now();
+  const body = el('div', { class: 'scroll wrap card' }, el('div', { class: 'q', text: f.f.q }),
+    el('div', { class: 'short', text: f.f.a }), el('div', { class: 'stat', text: 'Follow-up of: ' + f.c.q }));
+  overlay($('#qa'), 'Follow-up', body, [['Full card', ov => { ov.remove(); openCard(f.c.id); }], ['Back to list', null, true]]);
 }
 // a tap on ■ (or on New question) must not first take the focus away from the box, or the tap would read as a new start
 const keepBoxFocus = e => { if (live.mode === 'kbd' && live.on) e.preventDefault(); };
@@ -1289,7 +1337,7 @@ $('#qMic').addEventListener('click', () => {
   if (live.on || (live.mode === 'kbd' && Date.now() - kbd.blurAt < 600)) liveStop(); else liveStart();
 });
 $('#liveNew').addEventListener('click', () => {
-  live.text = ''; live.partial = ''; live.msg = ''; live.at = Date.now();
+  live.text = ''; live.partial = ''; live.alt = ''; live.msg = ''; live.at = Date.now();
   if (live.mode === 'kbd') { kbdClear(); $('#liveType').focus(); }
   renderLive();
 });
