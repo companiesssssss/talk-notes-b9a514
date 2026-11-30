@@ -255,6 +255,7 @@ textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px soli
     <div class="live wrap" id="live" hidden>
       <div class="live-head"><span class="rec off" id="liveDot" aria-hidden="true"></span><span id="liveState" role="status"></span><button id="liveNew">New question</button></div>
       <div class="live-hint" id="liveHint" hidden></div>
+      <a class="live-hint" id="liveNative" hidden target="_blank" rel="noopener">Easier: the one-tap mic version, in Safari (opens a new page)</a>
       <div class="heard" id="liveHeard"></div>
       <div id="liveBest"></div>
       <div class="list" id="liveMore"></div>
@@ -878,7 +879,10 @@ function renderPrep() {
   for (const [apa, url] of sl) srcs.append(el('div', { class: 'src', style: 'margin-bottom:8px' }, el('div', { class: 'apa', text: apa }), /^https:\/\//.test(url || '') ? el('a', { href: url, target: '_blank', rel: 'noopener', text: 'open' }) : null));
   srcs.prepend(el('p', { text: sl.length + ' references used in your answers.' }));
   b.append(srcs);
-  const info = el('div', { class: 'panel' }, el('h2', { text: 'This page' }), el('p', { id: 'syncInfo', text: syncState }), el('p', { id: 'micInfo', text: micInfoText() }), el('p', { text: 'Answers: ' + BANK.cards.length + ' · updated ' + (BANK.updated || '') }));
+  const info = el('div', { class: 'panel' }, el('h2', { text: 'This page' }), el('p', { id: 'syncInfo', text: syncState }), el('p', { id: 'micInfo', text: micInfoText() }),
+    IN_FRAME ? el('p', {}, 'One-tap mic on the iPhone: ', el('a', { href: NATIVE_URL, target: '_blank', rel: 'noopener', text: 'open the standalone page in Safari' }),
+      ' (marks there are saved on that phone only).') : el('p', { text: 'This is the standalone copy: marks are saved in this browser only, the AI practice is off.' }),
+    el('p', { text: 'Answers: ' + BANK.cards.length + ' · updated ' + (BANK.updated || '') }));
   b.append(info);
 }
 
@@ -1090,6 +1094,9 @@ const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 // paused afterwards, because on iOS 27 a second session can stay deaf until the browser is restarted (WebKit bug 321436)
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   || /[?&]ios\b/.test(location.search);
+// the same page as its own web page (GitHub Pages), where an iPhone lets it use the mic; linked only from inside a frame
+const NATIVE_URL = 'https://companiesssssss.github.io/talk-notes-b9a514/';
+const IN_FRAME = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
 function webMicOk() {
   if (!WSR || live.webBlocked) return false;
   const fp = document.permissionsPolicy || document.featurePolicy;
@@ -1099,6 +1106,9 @@ function webMicOk() {
 function micInfoText() {
   return dict && !live.dictOff ? '🎤 Listen in Q&A: ready (tap 🎤 next to the search box).'
     : webMicOk() ? '🎤 Listen in Q&A: uses this browser’s own mic; if it is blocked, the 🎤 switches to your keyboard’s 🎤. Test it once.'
+      + (IOS ? ' iPhone: Dictation or Siri must be on (Settings → General → Keyboard → Enable Dictation); in Safari tap aA → '
+        + 'Website Settings → Microphone → Allow. Tap 🎤 once at the start of Q&A; ■ only pauses it. Keep this page open '
+        + '(switching apps or locking the screen stops the mic).' : '')
     : TOUCH ? '🎤 Listen in Q&A: this browser does not lend the page its mic, so 🎤 opens a box and your keyboard. Then tap the 🎤 on the keyboard. '
       + 'No 🎤 key on an iPhone: Settings → General → Keyboard → Enable Dictation. Switch the keyboard to English (🌐) first. Test it once in a noisy room.'
     : '🎤 Listen in Q&A: this browser does not lend the page its mic, so 🎤 opens a box: type the question, or dictate into it (Windows: Windows key + H).';
@@ -1248,6 +1258,9 @@ function renderLive() {
   const hint = $('#liveHint'), showHint = kb && live.on && !words.length;
   hint.hidden = !showHint;
   if (showHint && hint.textContent !== kbdHint()) hint.textContent = kbdHint();
+  const nat = $('#liveNative');
+  nat.hidden = !(showHint && TOUCH && IN_FRAME);
+  if (!nat.hidden && !nat.getAttribute('href')) nat.setAttribute('href', NATIVE_URL);
   const win = words.slice(-30).join(' ');
   const heard = $('#liveHeard');
   heard.textContent = win && !kb ? (words.length > 30 ? '… ' : '') + '“' + win + '”' : '';
