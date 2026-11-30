@@ -105,7 +105,13 @@ button { cursor: pointer; touch-action: manipulation; }
 .cue.past { opacity: .38; }
 .cue.now .en { color: var(--kian); }
 .nextprev { color: var(--dim); font-size: 16px; padding-block: 4px; border-top: 1px dashed var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.talk-ctrl { display: grid; grid-template-columns: 72px 1fr 72px; gap: 10px; padding-block: 8px 10px; }
+.talk-ctrl { display: grid; grid-template-columns: 60px 1fr 64px 68px; gap: 8px; padding-block: 8px 10px; }
+.talk-ctrl #tAsk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 20px; line-height: 1; }
+.talk-ctrl #tAsk small { font-size: 12px; font-weight: 600; color: var(--sub); }
+.backtalk { padding-block: 8px 0; }
+#qa.kbd .backtalk { padding-block: 4px 0; }
+#qa.kbd .backtalk button { min-height: 38px; font-size: 15px; }
+.backtalk button { width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--kian); background: var(--panel); color: var(--kian); font-weight: 600; font-size: 17px; }
 .talk-ctrl button { min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; }
 .talk-ctrl .big { background: var(--kian); color: var(--on-accent); border-color: transparent; font-size: 20px; }
 .ov { position: absolute; inset: 0; background: var(--bg); z-index: 5; display: grid; grid-template-rows: auto 1fr auto; }
@@ -253,10 +259,12 @@ textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px soli
       <button id="tBack" aria-label="Previous slide">◀</button>
       <button class="big" id="tNext">Start</button>
       <button id="tScript" aria-label="Full script">Script</button>
+      <button id="tAsk" aria-label="Someone asks a question now: open Q&amp;A and listen">🎤<small>提问</small></button>
     </div>
   </main>
 
   <main class="view" id="qa" hidden aria-label="Q&A finder">
+    <div class="backtalk wrap" id="backTalk" hidden><button id="backTalkBtn">◀ Back to talk</button></div>
     <div class="search wrap">
       <input id="q" type="search" placeholder="Search: detector · 偏见 · pj · 6000" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search questions">
       <textarea id="liveType" rows="1" hidden aria-label="The question, from your keyboard’s 🎤 or typed" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="The question appears here"></textarea>
@@ -413,7 +421,7 @@ function renderTalk() {
   }
   const nx = TALK.screens[S.screen + 1];
   $('#nextPrev').textContent = nx ? 'Next · ' + nx.sn + ' · ' + nx.chunks[0].en : 'Next · Q&A (tap the Q&A tab)';
-  $('#tNext').textContent = !S.t0 ? 'Start' : (nx ? 'Next ▶ ' + nx.sn : 'Done');
+  $('#tNext').textContent = !S.t0 ? 'Start' : (nx ? (nx.id === 'hand' ? 'Next ▶ Alex' : 'Next ▶ ' + nx.sn) : 'Done');
   $('#tBack').disabled = S.screen === 0;
   fitCues();
   paceTick();
@@ -462,7 +470,7 @@ function paceTick() {
   else info.textContent = t > 180 ? 'Over 3:00: say “Alex will answer it.” now' : 'Hand over by ' + mmss(TALK.plan[TALK.plan.length - 1].cum);
   $('#cues').classList.toggle('skipnow', !!skip);
 }
-setInterval(() => { if (S.t0) paceTick(); }, 500);
+setInterval(() => { if (S.t0) { paceTick(); updBackTalk(); } }, 500);
 function talkNext() {
   const now = Date.now();
   if (now - lastTap < 400) return;
@@ -484,7 +492,26 @@ $('#cues').addEventListener('pointerup', e => {
   if (S.t0) talkNext();
 });
 $('#tScript').addEventListener('click', () => openScript(S.screen));
-$('#clock').addEventListener('dblclick', () => { S.t0 = null; S.screen = 0; save(); renderTalk(); });
+// 1 Dec (Kian): someone asks a question in the middle of the talk. One tap opens Q&A and starts listening, straight from
+// the tap (the mic needs it); the talk clock keeps running and "Back to talk" returns to the same slide.
+let askAt = 0;
+$('#tAsk').addEventListener('click', () => {
+  askAt = Date.now();
+  for (const o of $('#qa').querySelectorAll(':scope > .ov')) o.remove();   // an old answer sheet would cover the new question
+  $('#q').value = '';
+  showTab('qa'); if (!live.on) liveStart();
+});
+// a nervous double tap: the second tap would land on a card row where the button was and stop the mic
+$('#qa').addEventListener('click', e => {
+  if (Date.now() - askAt < 500 && !e.target.closest('#qMic,#backTalkBtn,#liveType')) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+$('#backTalkBtn').addEventListener('click', () => showTab('talk'));
+function updBackTalk() {
+  const bar = $('#backTalk');
+  bar.hidden = !(talkLive() && S.tab === 'qa');
+  if (!bar.hidden) $('#backTalkBtn').textContent = '◀ Back to talk · ' + TALK.screens[S.screen].sn + ' · ' + mmss(elapsed());
+}
+$('#clock').addEventListener('dblclick', () => { S.t0 = null; S.screen = 0; save(); renderTalk(); updBackTalk(); });
 function openScript(i) {
   const sc = TALK.screens[i];
   const body = el('div', { class: 'scroll wrap script' });
@@ -498,6 +525,7 @@ function openScript(i) {
 }
 function overlay(host, title, body, buttons) {
   if (host === $('#qa')) liveStopIfOn();   // a sheet over Q&A covers the ■ button: stop, so his own answer is not matched
+  if (host === $('#qa') && talkLive()) buttons = [['◀ Talk', ov => { ov.remove(); showTab('talk'); }], ...buttons];   // a question mid-talk: straight back
   const ov = el('div', { class: 'ov', role: 'dialog', 'aria-label': title });
   const head = el('div', { class: 'ov-head wrap' }, el('h2', { text: title }), el('button', { class: 'iconbtn', 'aria-label': 'Close', onclick: () => ov.remove(), text: '×' }));
   const foot = el('div', { class: 'ov-foot wrap' });
@@ -613,7 +641,7 @@ function renderQAList() {
   for (const c of items) l.append(rowFor(c));
   list.append(l);
 }
-function renderQA() { renderBuy(); renderChips(); renderQAList(); }
+function renderQA() { renderBuy(); renderChips(); renderQAList(); updBackTalk(); }
 function openCard(id, host = $('#qa')) {
   const c = BANK.cards.find(x => x.id === id);
   if (!c) return;
@@ -656,7 +684,7 @@ function openCard(id, host = $('#qa')) {
   if (c.pron) body.append(el('div', { class: 'box' }, el('h3', { text: 'Pronunciation' }), el('div', { text: c.pron })));
   const pinned = S.pins.includes(id);
   const btns = [[pinned ? '★ Unpin' : '☆ Pin', ov => { S.pins = pinned ? S.pins.filter(x => x !== id) : [id, ...S.pins]; save(); ov.remove(); openCard(id, host); renderChips(); }], ['Back to list', null, true]];
-  if (!S.classMode && speech.ok() && !live.webAlive) btns.unshift(['▶ Hear', () => speech.say(c.short)]);   // speech output would cut the mic
+  if (!S.classMode && !talkLive() && speech.ok() && !live.webAlive) btns.unshift(['▶ Hear', () => speech.say(c.short)]);   // speech output would cut the mic; never aloud mid-talk
   overlay(host, catName(c.cat), body, btns);
 }
 function openFrames(host = $('#qa')) {
@@ -917,7 +945,7 @@ function renderPrep() {
 // answer does not move the list. A pause of 6 s starts a new question; only the last 30 words are matched.
 const WSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const live = { on: false, text: '', partial: '', at: 0, mode: null, rec: null, userStop: false, timer: null, msg: '' };
-const web = { base: 0, len: 0, carry: '' };   // the browser's own recognition: where the current question starts
+const web = { base: 0, len: 0, carry: '', tailFinal: true, tailWords: 0, skipIdx: -1, skipWords: 0 };   // the browser's own recognition: where the current question starts
 const liveRoute = {
   partial: ({ text }) => liveHear(text, false),
   final: ({ text }) => liveHear(text, true),
@@ -1197,7 +1225,12 @@ function liveStart() {
   live.mode = 'web';
   live.heardAt = Date.now(); setTimeout(renderLive, 12500);   // "nothing heard yet" hint if no words come
   if (live.rec && live.webAlive) {        // the session from the first tap is still running (paused): listen again
-    live.muted = false; web.base = web.len; web.carry = ''; liveState(true); return;
+    live.muted = false; web.carry = '';
+    // his own words may still be an open (interim) result that the question's words will be added to: start at that
+    // result and skip the words already in it (counted, since iOS may change their case and punctuation)
+    if (!web.tailFinal && web.len) { web.base = web.len - 1; web.skipIdx = web.base; web.skipWords = web.tailWords; }
+    else { web.base = web.len; web.skipIdx = -1; }
+    liveState(true); return;
   }
   if (live.rec) { const old = live.rec; live.rec = null; try { old.abort(); } catch (e) {} }
   try {
@@ -1207,22 +1240,26 @@ function liveStart() {
     r.onstart = () => {                    // each session (and each restart) begins a new results list
       if (live.rec !== r) return;
       live.webOk = true; live.webAlive = true;
-      web.carry = (live.text || '').trim(); web.base = 0; web.len = 0;
+      web.carry = (live.text || '').trim(); web.base = 0; web.len = 0; web.skipIdx = -1; web.tailFinal = true;
     };
     // the question's words are rebuilt from the session's own results each time (no blind appending, so a result the
     // phone revises or repeats is not added twice); a pause of 6 s starts a new question
     r.onresult = e => {
       if (live.rec !== r) return;          // a stopped or replaced recognizer never touches the page
       live.webOk = true; web.len = e.results.length;
+      const tl = e.results[e.results.length - 1];
+      web.tailFinal = !tl || tl.isFinal; web.tailWords = tl ? tl[0].transcript.trim().split(/\s+/).filter(Boolean).length : 0;
       if (live.muted) return;              // paused (a card is open): the session keeps running, nothing is used
       const now = Date.now();
-      if (now - live.at > 6000 && (live.text || live.partial)) { web.base = e.resultIndex; web.carry = ''; }
+      if (now - live.at > 6000 && (live.text || live.partial)) { web.base = e.resultIndex; web.carry = ''; if (web.base > web.skipIdx) web.skipIdx = -1; }
       live.at = now;
       const fin = [], tmp = [], alt = [];
       for (let i = web.base; i < e.results.length; i++) {
         const x = e.results[i];
-        (x.isFinal ? fin : tmp).push(x[0].transcript.trim());
-        for (let a = 1; a < x.length; a++) if (x[a] && x[a].transcript) alt.push(x[a].transcript.trim());
+        let t = x[0].transcript.trim();
+        if (i === web.skipIdx) t = t.split(/\s+/).slice(web.skipWords).join(' ');   // his own words before the question
+        if (t) (x.isFinal ? fin : tmp).push(t);
+        if (i !== web.skipIdx) for (let a = 1; a < x.length; a++) if (x[a] && x[a].transcript) alt.push(x[a].transcript.trim());
       }
       live.text = [web.carry, ...fin].filter(Boolean).join(' '); live.partial = tmp.join(' ');
       live.alt = alt.slice(-12).join(' ');     // the phone's other guesses: used for matching, not shown
