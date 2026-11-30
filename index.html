@@ -87,16 +87,21 @@ button { cursor: pointer; touch-action: manipulation; }
 .paceinfo { min-height: 22px; font-size: 16px; color: var(--sub); font-variant-numeric: tabular-nums; }
 .paceinfo.behind { color: var(--bad); font-weight: 600; }
 .cues { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .32em; padding-block: 6px; font-size: var(--cue); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.cues.scrolly { overflow-y: auto; touch-action: pan-y; }
 .cue { display: grid; grid-template-columns: 1.15em 1fr; column-gap: .25em; line-height: 1.22; }
 .cue .mk { color: var(--kian); font-weight: 600; font-size: .78em; padding-top: .14em; }
 .cue .en { font-weight: 600; }
+.cue .re { grid-column: 2; font-size: max(14px, .72em); color: var(--sub); font-weight: 500; line-height: 1.3; }
+.cue.askcut .re::after { content: "  停顿可删"; font-size: 12px; color: var(--dim); }
+.skipnow .cue.askcut .re { text-decoration: line-through; color: var(--bad); }
+.cue.ask .en { color: var(--kian); }
 .cue .zh { grid-column: 2; font-size: max(17px, .62em); color: var(--sub); font-weight: 500; line-height: 1.3; }
 .nozh .cue .zh { display: none; }
 .cue.cut1 .en, .cue.cut2 .en { color: var(--sub); font-weight: 500; }
-.cue.cut1 .en::after { content: " 可删"; font-size: .55em; color: var(--dim); }
-.cue.cut2 .en::after { content: " 超时再删"; font-size: .55em; color: var(--dim); }
+.cue.cut1 .en::after { content: " 可删"; font-size: max(11px, .55em); color: var(--dim); }
+.cue.cut2 .en::after { content: " 超时再删"; font-size: max(11px, .55em); color: var(--dim); }
 .skipnow .cue.cut1 .en, .skipnow .cue.cut2 .en { text-decoration: line-through; color: var(--bad); }
-.cue .hk { font-size: .55em; color: var(--dim); font-weight: 500; vertical-align: .2em; margin-left: .3em; }
+.cue .hk { font-size: max(11px, .55em); color: var(--dim); font-weight: 500; vertical-align: .2em; margin-left: .3em; }
 .cue.past { opacity: .38; }
 .cue.now .en { color: var(--kian); }
 .nextprev { color: var(--dim); font-size: 16px; padding-block: 4px; border-top: 1px dashed var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -287,7 +292,7 @@ textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px soli
 </div>
 
 <script id="talkData" type="application/json">
-{"plan":[{"n":6,"title":"AI can be biased or wrong","budget":50,"cum":52,"clicks":5},{"n":7,"title":"From homework to a court case","budget":60,"cum":110,"clicks":3},{"n":8,"title":"Every student should learn to use AI responsibly","budget":50,"cum":159,"clicks":3}],"screens":[{"id":"s4","sn":"S6","label":"1/3","title":"AI can be biased or wrong","slide":6,"chunks":[{"pre":1,"en":"Look at Cemre: “Thank you, Cemre.”","zh":"先看着 Cemre 道谢","say":"Thank you, Cemre."},{"en":"As Cemre showed · real advantages","zh":"接着 Cemre：AI 确实有优点","say":"As Cemre showed, AI has real advantages."},{"en":"I cover disadvantages · part one · 2025 · Fitzgerald and Curtis","zh":"我讲缺点 · 文章第一部分","say":"I cover the disadvantages, from part one of a 2025 article by Fitzgerald and Curtis."},{"click":1,"hook":1,"en":"First · biased or wrong · still sounds right","zh":"第一 · 有偏见或错 · 却听起来对","say":"First, an AI answer can be biased or simply wrong, and still sound right."},{"en":"Bias = unfair, one-sided view","zh":"解释 bias","say":"Bias means an unfair, one-sided view."},{"click":2,"hook":2,"en":"Second · our own bias · what we ask · how we read","zh":"第二 · 自己的偏见 · 问什么 · 怎么读","say":"Second, even our own bias could shape what we ask and how we read the answers."},{"click":3,"en":"Third · AI wrong → someone responsible","zh":"第三 · AI 错了 → 要有人负责","say":"Third, when AI is wrong, someone must take responsibility."},{"click":4,"en":"For example · ABC · 2024 · one university · accused about 6,000","zh":"例如 · ABC · 2024 · 一所大学 · 指控约 6000 人","say":"For example, the ABC reported that in 2024, one Australian university used AI technology to accuse about 6,000 students of academic misconduct."},{"en":"But many did nothing wrong","zh":"但很多人没做错","say":"But many of them had done nothing wrong."},{"click":5,"hook":3,"en":"I think · university mainly responsible","zh":"我认为 · 主要是大学的责任（平平地说）","say":"I think the university is mainly responsible here."}]},{"id":"s5","sn":"S7","label":"2/3","title":"From homework to a court case","slide":7,"chunks":[{"en":"Part two · problems matter · cost of uncritical use grows","zh":"文章第二部分 · 代价会变大","say":"Part two says these problems matter, because the cost of uncritical use grows."},{"en":"Uncritical use = using AI without checking","zh":"解释 uncritical","say":"Uncritical use means using AI without checking it."},{"click":1,"cut":1,"en":"This happened to me.","zh":"","say":"This happened to me."},{"en":"AI felt new · used it for my homework","zh":"觉得新奇 · 用来帮我做作业","say":"When AI felt new and exciting, I tried using it to help me with my homework."},{"en":"My teacher marked it wrong","zh":"老师画了错号","say":"My teacher marked it wrong."},{"cut":2,"en":"Later · beginning and end did not match","zh":"后来 · 前后对不上","say":"Later, when I reviewed it, the beginning and the end did not match."},{"en":"Serious · but only my mark","zh":"很严重 · 但只影响分数","say":"That was a serious problem, but it only affected my mark."},{"click":2,"en":"Now imagine · a teacher · AI carelessly · lesson plan","zh":"想象 · 老师粗心用 AI 备课","say":"Now imagine a teacher using AI carelessly for a lesson plan."},{"en":"A whole class · history · biased or just plain wrong","zh":"全班 · 历史 · 有偏见或错","say":"A whole class might learn history that is biased or just plain wrong."},{"click":3,"hook":4,"en":"Even a senior lawyer · murder case · Victoria · fake quotes and cases","zh":"连资深律师 · 谋杀案 · 维州（不说 Melbourne）· 假引语和判例","say":"Even a senior lawyer in a murder case in Victoria submitted AI-generated fake quotes and cases that did not exist."},{"en":"→ a client's case at risk","zh":"客户的案子有风险","say":"That could put a client's case at risk."}]},{"id":"s6","sn":"S8","label":"3/3","title":"Learn to use AI responsibly","slide":8,"chunks":[{"hook":5,"en":"Part three · what should change? · education, not a ban","zh":"文章第三部分 · 我的看法：教育，不是禁止","say":"Part three: what should change? In my view, the answer is education, not a ban."},{"en":"Fitzgerald and Curtis · most Australian uni students · not formally taught","zh":"大多数澳洲大学生 · 没被正式教过","say":"Fitzgerald and Curtis point out that most Australian university students are not formally taught to use AI critically, ethically or responsibly."},{"click":1,"en":"They argue · every student · AI's limits · human judgement","zh":"每个学生 · AI 的局限 · 人的判断","say":"They argue every student should learn AI's limits and why human judgement matters."},{"click":2,"hook":6,"en":"After that homework · my rule · AI explains; I do the work","zh":"我的规则（平平地说）","say":"After that homework, I made a simple rule: AI explains the approach; I do the work."},{"click":3,"en":"Slowly: my message · AI can help… critically and responsibly","zh":"慢慢说，说完停一秒，看着观众","say":"So my message is: AI can help students, but only if they learn to use it critically and responsibly."}]},{"id":"hand","sn":"→ Alex","label":"handover","title":"Hand over to Alex","slide":8,"chunks":[{"cut":2,"en":"That is my part.","zh":"","say":"That is my part."},{"en":"Next question: is AI feedback as good as teacher feedback?","zh":"说出下一个问题","say":"The next question is: is AI feedback as good as teacher feedback?"},{"en":"Alex will answer it.","zh":"点名 Alex → 点击下一页 → 看向 Alex，退后一步","say":"Alex will answer it."}]}],"pron":{"s4":"disadvantages: dis-ad-VAN-tij-iz · Fitzgerald: fits-JERR-uld · biased: BYE-ust · accuse: uh-KYOOZ · misconduct: mis-KON-dukt · responsible: rih-SPON-suh-bul · 6,000: six thousand","s5":"uncritical: un-KRIT-ih-kul · lawyer: LOY-er · senior: SEEN-yer · Victoria: vik-TOR-ee-uh · submitted: sub-MIT-id · AI-generated: ay-eye-JEN-uh-ray-tid · exist: ig-ZIST","s6":"education: ej-oo-KAY-shun · ban (not band) · formally: FOR-muh-lee · critically: KRIT-ik-lee · ethically: ETH-ik-lee · judgement: JUJ-ment · approach: uh-PROHCH","hand":"Cemre: jem-reh · feedback: FEED-bak"}}
+{"plan":[{"n":6,"title":"AI can be biased or wrong","budget":65,"cum":64,"clicks":5},{"n":7,"title":"From homework to a court case","budget":55,"cum":118,"clicks":3},{"n":8,"title":"Every student should learn to use AI responsibly","budget":50,"cum":167,"clicks":3}],"screens":[{"id":"s4","sn":"S6","label":"1/3","title":"AI can be biased or wrong","slide":6,"chunks":[{"pre":1,"en":"Look at Cemre: “Thank you, Cemre.”","zh":"先看着 Cemre 道谢","say":"Thank you, Cemre."},{"en":"As Cemre showed · real advantages","zh":"接着 Cemre：AI 确实有优点","say":"As Cemre showed, AI has real advantages."},{"en":"I cover disadvantages · part one · 2025 · Fitzgerald and Curtis","zh":"我讲缺点 · 文章第一部分","say":"I cover the disadvantages, from part one of a 2025 article by Fitzgerald and Curtis."},{"ask":1,"en":"Hands up · caught AI being wrong?","zh":"先举自己的右手 · 看全场 2 秒","re":"none/few → Maybe it just sounded right. · many → Most of us! · example → Thanks! That's my first point.","rs":"Pause 2 s, then one reply and click. No hands, a few hands or “Never” → “Maybe it just sounded right.” Many hands → “Most of us!” Someone gives an example → “Thanks! That's my first point.” The teacher → “Thank you, Mr Heath!”","say":"Hands up if you've caught AI being wrong."},{"click":1,"hook":1,"en":"First · biased or wrong · still sounds right","zh":"第一 · 有偏见或错 · 却听起来对","say":"First, an AI answer can be biased or simply wrong, and still sound right."},{"en":"Bias = unfair, one-sided view","zh":"解释 bias","say":"Bias means an unfair, one-sided view."},{"click":2,"hook":2,"en":"Second · our own bias · what we ask · how we read","zh":"第二 · 自己的偏见 · 问什么 · 怎么读","say":"Second, even our own bias could shape what we ask and how we read the answers."},{"click":3,"en":"Third · AI wrong → someone responsible","zh":"第三 · AI 错了 → 要有人负责","say":"Third, when AI is wrong, someone must take responsibility."},{"click":4,"en":"For example · ABC · 2024 · one university · accused about 6,000","zh":"例如 · ABC · 2024 · 一所大学 · 指控约 6000 人","say":"For example, the ABC reported that in 2024, one Australian university used AI technology to accuse about 6,000 students of academic misconduct."},{"ask":2,"askcut":1,"en":"But many innocent · Who is responsible?","zh":"innocent 放慢 · 两手像天平 · 先别点","re":"silence → click · the university → Exactly. · other → Let's discuss that in the Q&A!","rs":"Pause 2 s; the ABC pop-up stays open, so do not click yet. Silence (best) → just click. “The university” → “Exactly.” Another answer → “Let's discuss that in the Q&A!” The teacher → “Thank you, Mr Heath!” Then click. If you are behind, ask and click at once.","say":"But many were innocent. Who is responsible?"},{"click":5,"hook":3,"en":"I think · university mainly responsible","zh":"我认为 · 主要是大学的责任（平平地说）","say":"I think the university is mainly responsible here."}]},{"id":"s5","sn":"S7","label":"2/3","title":"From homework to a court case","slide":7,"chunks":[{"en":"Part two · problems matter · cost of uncritical use grows","zh":"文章第二部分 · 代价会变大","say":"Part two says these problems matter, because the cost of uncritical use grows."},{"en":"Uncritical use = using AI without checking","zh":"解释 uncritical","say":"Uncritical use means using AI without checking it."},{"click":1,"en":"AI felt new · used it for my homework","zh":"觉得新奇 · 用它做作业","say":"When AI felt new and exciting, I tried using it for my homework."},{"en":"My teacher marked it wrong","zh":"老师画了错号","say":"My teacher marked it wrong."},{"cut":2,"en":"Later · beginning and end did not match","zh":"后来 · 前后对不上","say":"Later, when I reviewed it, the beginning and the end did not match."},{"en":"Serious · but only my mark","zh":"很严重 · 但只影响分数","say":"That was serious, but it only affected my mark."},{"click":2,"en":"Now imagine · a teacher · AI carelessly · lesson plan","zh":"想象 · 老师粗心用 AI 备课","say":"Now imagine a teacher using AI carelessly for a lesson plan."},{"en":"A whole class · history · biased or just plain wrong","zh":"全班 · 历史 · 有偏见或错","say":"A whole class might learn history that is biased or just plain wrong."},{"click":3,"hook":4,"en":"Even a senior lawyer · murder case · Victoria · fake quotes and cases","zh":"连资深律师 · 谋杀案 · 维州（不说 Melbourne）· 假引语和判例","say":"Even a senior lawyer in a murder case in Victoria submitted AI-generated fake quotes and cases that did not exist."},{"en":"→ a client's case at risk","zh":"客户的案子有风险","say":"That could put a client's case at risk."}]},{"id":"s6","sn":"S8","label":"3/3","title":"Learn to use AI responsibly","slide":8,"chunks":[{"hook":5,"en":"Part three · what should change? · education, not a ban","zh":"文章第三部分 · 我的看法：教育，不是禁止","say":"Part three: what should change? In my view, the answer is education, not a ban."},{"en":"Fitzgerald and Curtis · most Australian uni students · not formally taught","zh":"大多数澳洲大学生 · 没被正式教过","say":"Fitzgerald and Curtis point out that most Australian university students are not formally taught to use AI critically, ethically or responsibly."},{"click":1,"en":"They argue · every student · AI's limits · human judgement","zh":"每个学生 · AI 的局限 · 人的判断","say":"They argue every student should learn AI's limits and why human judgement matters."},{"click":2,"hook":6,"en":"After that homework · my rule · AI explains; I do the work","zh":"我的规则（平平地说）","say":"After that homework, I made a simple rule: AI explains the approach; I do the work."},{"click":3,"en":"Slowly: my message · AI can help… critically and responsibly","zh":"慢慢说，说完停一秒，看着观众","say":"So my message is: AI can help students, but only if they learn to use it critically and responsibly."}]},{"id":"hand","sn":"→ Alex","label":"handover","title":"Hand over to Alex","slide":8,"chunks":[{"cut":2,"en":"That is my part.","zh":"","say":"That is my part."},{"en":"Next question: is AI feedback as good as teacher feedback?","zh":"说出下一个问题","say":"The next question is: is AI feedback as good as teacher feedback?"},{"en":"Alex will answer it.","zh":"点名 Alex → 点击下一页 → 看向 Alex，退后一步","say":"Alex will answer it."}]}],"pron":{"s4":"disadvantages: dis-ad-VAN-tij-iz · Fitzgerald: fits-JERR-uld · biased: BYE-ust · accuse: uh-KYOOZ · misconduct: mis-KON-dukt · responsible: rih-SPON-suh-bul · innocent: IN-uh-sunt · 6,000: six thousand","s5":"uncritical: un-KRIT-ih-kul · lawyer: LOY-er · senior: SEEN-yer · Victoria: vik-TOR-ee-uh · submitted: sub-MIT-id · AI-generated: ay-eye-JEN-uh-ray-tid · exist: ig-ZIST","s6":"education: ej-oo-KAY-shun · ban (not band) · formally: FOR-muh-lee · critically: KRIT-ik-lee · ethically: ETH-ik-lee · judgement: JUJ-ment · approach: uh-PROHCH","hand":"Cemre: jem-reh · feedback: FEED-bak"}}
 </script>
 
 <script id="framesData" type="application/json">
@@ -389,7 +394,7 @@ function renderTalk() {
   $('#tSn').textContent = sc.sn;
   $('#tSt').textContent = sc.title;
   const p = planFor(S.screen);
-  $('#tBud').textContent = p ? '~' + p.budget + ' s · by ' + mmss(p.cum) : 'by 2:39';
+  $('#tBud').textContent = p ? '~' + p.budget + ' s · by ' + mmss(p.cum) : 'by ' + mmss(TALK.plan[TALK.plan.length - 1].cum);
   const box = $('#cues');
   box.replaceChildren();
   let group = 0;
@@ -397,10 +402,13 @@ function renderTalk() {
     if (c.click) group = c.click;
     const cls = ['cue'];
     if (c.cut) cls.push('cut' + c.cut);
-    const mk = c.click ? '▶' + c.click : (c.pre ? '•' : (c.cond ? '?' : ''));
+    if (c.ask) cls.push('ask');
+    if (c.askcut) cls.push('askcut');
+    const mk = c.click ? '▶' + c.click : (c.pre ? '•' : (c.ask ? '✋' : (c.cond ? '?' : '')));
     const en = el('span', { class: 'en' }, c.en, c.hook ? el('span', { class: 'hk', text: '◆' + c.hook }) : null);
     const kids = [el('span', { class: 'mk', text: mk }), en];
     if (S.zh && c.zh) kids.push(el('span', { class: 'zh', text: c.zh }));
+    if (c.re) kids.push(el('span', { class: 're', text: c.re }));   // replies to an audience question: always shown
     box.append(el('div', { class: cls.join(' '), 'data-g': group }, kids));
   }
   const nx = TALK.screens[S.screen + 1];
@@ -425,6 +433,9 @@ function fitCues() {
     size = S.cue; box.style.fontSize = size + 'px';
     while (over() && size > 18) { size -= 1; box.style.fontSize = size + 'px'; }
   }
+  // last resort (30 Nov): a smaller cue is better than a cue cut off below the screen
+  while (over() && size > 13) { size -= 1; box.style.fontSize = size + 'px'; }
+  box.classList.toggle('scrolly', over());   // a very small phone: let the cues scroll rather than cut them off
 }
 window.addEventListener('resize', () => { if (S.tab === 'talk') fitCues(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.tab === 'talk') fitCues(); });
@@ -434,7 +445,7 @@ function paceTick() {
   const clock = $('#clock');
   clock.textContent = mmss(t);
   clock.classList.toggle('idle', !S.t0);
-  const total = 159, bar = $('#paceBar');
+  const total = TALK.plan[TALK.plan.length - 1].cum, bar = $('#paceBar');
   bar.style.width = Math.min(100, t / 180 * 100) + '%';
   bar.className = t > 170 ? 'red' : (t > total * 0.8 ? 'amber' : '');
   const pace = $('#pace');
@@ -448,7 +459,7 @@ function paceTick() {
   const late = p ? Math.round(t - (p.cum - p.budget)) : 0;
   info.className = 'paceinfo' + (skip ? ' behind' : '');
   if (p) info.textContent = (skip ? 'Behind: skip the crossed lines · ' : 'On time · ') + 'this slide should end by ' + mmss(p.cum);
-  else info.textContent = t > 180 ? 'Over 3:00: say “Alex will answer it.” now' : 'Hand over by 2:39';
+  else info.textContent = t > 180 ? 'Over 3:00: say “Alex will answer it.” now' : 'Hand over by ' + mmss(TALK.plan[TALK.plan.length - 1].cum);
   $('#cues').classList.toggle('skipnow', !!skip);
 }
 setInterval(() => { if (S.t0) paceTick(); }, 500);
@@ -463,8 +474,11 @@ function talkNext() {
 $('#tNext').addEventListener('click', talkNext);
 $('#tBack').addEventListener('click', () => { if (S.screen > 0) { S.screen--; save(); renderTalk(); } });
 // tapping the cue area also advances, but not near the screen edges or with two fingers
+let cueDownY = 0;
+$('#cues').addEventListener('pointerdown', e => { cueDownY = e.clientY; });
 $('#cues').addEventListener('pointerup', e => {
   if (!e.isPrimary) return;
+  if (Math.abs(e.clientY - cueDownY) > 12) return;   // a scroll, not a tap
   const w = window.innerWidth;
   if (e.clientX < 20 || e.clientX > w - 20) return;
   if (S.t0) talkNext();
@@ -477,6 +491,7 @@ function openScript(i) {
   for (const c of sc.chunks) {
     if (c.click) body.append(el('div', { class: 'clk', text: '▶ click ' + c.click }));
     body.append(el('p', {}, c.say, c.cut ? el('span', { class: 'meta', text: c.cut === 1 ? '  (可删)' : '  (还超时再删)' }) : null, c.hook ? el('span', { class: 'meta', text: '  ◆ hook ' + c.hook + ': same pace, no stress' }) : null));
+    if (c.rs) body.append(el('p', { class: 'meta', text: '↳ ' + c.rs + (c.askcut ? '  (停顿可删)' : '') }));
   }
   if (TALK.pron[sc.id]) body.append(el('div', { class: 'box' }, el('h3', { text: 'Pronunciation' }), el('div', { class: 'meta', text: TALK.pron[sc.id] })));
   overlay($('#talk'), sc.sn + ' · full script', body, [['Close', null, true]]);
@@ -704,7 +719,7 @@ function renderPractice() {
   fd.append(el('div', { class: 'btns' }, el('button', { class: 'btn primary', onclick: startFind, text: 'Start a find' })), el('div', { class: 'stat', text: times.length ? 'Median ' + med.toFixed(1) + ' s over ' + times.length + ' finds (target ≤ 5 s)' : 'No finds yet' }));
   b.append(fd);
   // 3. run-through
-  const rt = el('div', { class: 'panel' }, el('h2', { text: 'Run-through timer' }), el('p', { text: 'Use Talk mode for a full run; your splits are kept here. Plan: S6 by 0:52, S7 by 1:50, end by 2:39.' }));
+  const rt = el('div', { class: 'panel' }, el('h2', { text: 'Run-through timer' }), el('p', { text: 'Use Talk mode for a full run; your splits are kept here. Plan: ' + TALK.plan.map((p, k) => (k === TALK.plan.length - 1 ? 'end' : 'S' + p.n) + ' by ' + mmss(p.cum)).join(', ') + '.' }));
   const tb = el('table', { class: 't' }, el('tr', {}, el('th', { text: 'Run' }), el('th', { text: 'S6' }), el('th', { text: 'S7' }), el('th', { text: 'S8' }), el('th', { text: 'End' })));
   for (const r of S.runs.slice(0, 6)) tb.append(el('tr', {}, el('td', { text: new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }), ...[0, 1, 2, 3].map(i => el('td', { text: r.splits[i] != null ? mmss(r.splits[i]) : '–' }))));
   rt.append(S.runs.length ? tb : el('div', { class: 'stat', text: 'No runs yet. Start one in Talk.' }), el('div', { class: 'btns' }, el('button', { class: 'btn', onclick: () => showTab('talk'), text: 'Go to Talk' })));
@@ -713,7 +728,7 @@ function renderPractice() {
   const fs = el('div', { class: 'panel' }, el('h2', { text: 'Fading script' }), el('p', { text: 'Level 1 full script → 2 first letters → 3 cues only. Say each line aloud from the cue.' }));
   const lvl = el('div', { class: 'btns' });
   const out = el('div', { class: 'script', style: 'margin-top:8px' });
-  const fade = (n, i) => { out.replaceChildren(); const sc = TALK.screens[i]; for (const c of sc.chunks) { let t = c.say; if (n === 2) t = c.say.split(/\s+/).map(w => w.length > 3 ? w[0] + '_'.repeat(Math.min(4, w.length - 1)) : w).join(' '); if (n === 3) t = c.en; out.append(el('p', { class: n === 2 ? 'fade-1' : '', text: (c.click ? '▶ ' : '') + t })); } };
+  const fade = (n, i) => { out.replaceChildren(); const sc = TALK.screens[i]; for (const c of sc.chunks) { let t = c.say; if (n === 2) t = c.say.split(/\s+/).map(w => w.length > 3 ? w[0] + '_'.repeat(Math.min(4, w.length - 1)) : w).join(' '); if (n === 3) t = c.en; out.append(el('p', { class: n === 2 ? 'fade-1' : '', text: (c.click ? '▶ ' : '') + t })); if (n === 1 && c.rs) out.append(el('p', { class: 'meta', text: '↳ ' + c.rs })); } };
   let fi = 0;
   for (const [i, sc] of TALK.screens.entries()) lvl.append(el('button', { class: 'btn', onclick: () => { fi = i; fade(1, i); }, text: sc.sn }));
   for (const n of [1, 2, 3]) lvl.append(el('button', { class: 'btn', onclick: () => fade(n, fi), text: 'L' + n }));
@@ -846,6 +861,7 @@ const CHECKS = [
   ['open', 'Open this page 5 minutes before; do not close the tab', '提前打开，别关'],
   ['reset', 'Talk reset to S6 (double-tap the clock to reset)', ''],
   ['print', 'Printed notes in your pocket as a backup', '纸质备份'],
+  ['remote', 'Clicker in your LEFT hand (right hand free for the two questions on S6)', '遥控器拿左手，右手留给第 6 页的两处互动'],
   ['class', 'Class mode on (hides Practice and the AI coach)', '正式 Q&A 不用 AI 写答案；🎤 只在你自己的卡片里找'],
   ['listen', 'Asked the teacher whether 🎤 Listen on my phone is OK in the Q&A', '先问老师；不行就只用搜索框'],
   ['mictest', '🎤 tested on this phone, in this browser, in a noisy room', '上课前在自己手机上试一次'],
