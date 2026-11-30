@@ -1,0 +1,1363 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Kian's Talk Notes</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one phone screen, no page scroll. Status strip on top, four big tabs at the bottom, the active view between.
+   Dark-first (the deck's black stage and Kian's lamp amber); light theme by choice or by system setting. */
+:root {
+  color-scheme: dark;
+  --bg: #111111; --panel: #1c1c1c; --panel2: #262626; --line: #3a3a3a;
+  --fg: #ededed; --sub: #b9b9b9; --dim: #8c8c8c;
+  --kian: #f2b36f; --cemre: #c9d3a6; --alex: #e6b9c3; --ai: #8fd0e0;
+  --ok: #7cc482; --warn: #e9c46a; --bad: #f28b82; --on-accent: #111111;
+  --sans: "Barlow", -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --cue: 26px;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not(.force-dark) {
+    color-scheme: light;
+    --bg: #f5f5f5; --panel: #ffffff; --panel2: #ececec; --line: #d4d4d4;
+    --fg: #111111; --sub: #4d4d4d; --dim: #6b6b6b;
+    --kian: #7e5512; --cemre: #4f5e38; --alex: #7a2e46; --ai: #0e5a70;
+    --ok: #2e7d32; --warn: #8a6100; --bad: #b3261e; --on-accent: #ffffff;
+  }
+}
+:root[data-theme="light"]:not(.force-dark), :root.force-light {
+  color-scheme: light;
+  --bg: #f5f5f5; --panel: #ffffff; --panel2: #ececec; --line: #d4d4d4;
+  --fg: #111111; --sub: #4d4d4d; --dim: #6b6b6b;
+  --kian: #7e5512; --cemre: #4f5e38; --alex: #7a2e46; --ai: #0e5a70;
+  --ok: #2e7d32; --warn: #8a6100; --bad: #b3261e; --on-accent: #ffffff;
+}
+:root.force-dark {
+  color-scheme: dark;
+  --bg: #111111; --panel: #1c1c1c; --panel2: #262626; --line: #3a3a3a;
+  --fg: #ededed; --sub: #b9b9b9; --dim: #8c8c8c;
+  --kian: #f2b36f; --cemre: #c9d3a6; --alex: #e6b9c3; --ai: #8fd0e0;
+  --ok: #7cc482; --warn: #e9c46a; --bad: #f28b82; --on-accent: #111111;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 17px; line-height: 1.35;
+  -webkit-text-size-adjust: 100%; overflow: hidden; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+* { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--kian); outline-offset: 2px; }
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* status strip */
+.status { display: flex; align-items: center; gap: 10px; padding-block: 8px; border-bottom: 1px solid var(--line); min-height: 48px; }
+.status .where { font-weight: 600; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.status .where small { color: var(--sub); font-weight: 500; font-size: 15px; }
+.clock { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 20px; }
+.clock.idle { color: var(--dim); }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dim); flex: none; }
+.dot.on { background: var(--ok); } .dot.off { background: var(--bad); }
+.iconbtn { min-width: 44px; min-height: 44px; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 0 10px; }
+
+/* tabs */
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--panel);
+  padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabs button { min-height: 60px; border: 0; background: none; font-size: 17px; font-weight: 600; color: var(--sub); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.tabs button span { font-size: 13px; font-weight: 500; }
+.tabs button[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 3px 0 var(--kian); }
+.tabs button[hidden] { display: none; }
+.view { min-height: 0; overflow: hidden; position: relative; }
+.view[hidden] { display: none !important; }
+.scroll { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-block: 12px 24px; }
+
+/* talk */
+#talk { display: grid; grid-template-rows: auto auto 1fr auto auto; }
+.talk-head { padding-block: 10px 6px; display: flex; align-items: baseline; gap: 10px; }
+.talk-head .sn { font-weight: 600; color: var(--kian); font-size: 20px; flex: none; }
+.talk-head .st { font-weight: 600; font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.talk-head .bud { color: var(--sub); font-size: 15px; font-variant-numeric: tabular-nums; flex: none; }
+.pace { height: 8px; background: var(--panel2); border-radius: 4px; position: relative; margin-block: 2px 6px; }
+.pace i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px; background: var(--ok); }
+.pace i.amber { background: var(--warn); } .pace i.red { background: var(--bad); }
+.pace b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg); opacity: .5; }
+.paceinfo { min-height: 22px; font-size: 16px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.paceinfo.behind { color: var(--bad); font-weight: 600; }
+.cues { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .32em; padding-block: 6px; font-size: var(--cue); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.cue { display: grid; grid-template-columns: 1.15em 1fr; column-gap: .25em; line-height: 1.22; }
+.cue .mk { color: var(--kian); font-weight: 600; font-size: .78em; padding-top: .14em; }
+.cue .en { font-weight: 600; }
+.cue .zh { grid-column: 2; font-size: max(17px, .62em); color: var(--sub); font-weight: 500; line-height: 1.3; }
+.nozh .cue .zh { display: none; }
+.cue.cut1 .en, .cue.cut2 .en { color: var(--sub); font-weight: 500; }
+.cue.cut1 .en::after { content: " 可删"; font-size: .55em; color: var(--dim); }
+.cue.cut2 .en::after { content: " 超时再删"; font-size: .55em; color: var(--dim); }
+.skipnow .cue.cut1 .en, .skipnow .cue.cut2 .en { text-decoration: line-through; color: var(--bad); }
+.cue .hk { font-size: .55em; color: var(--dim); font-weight: 500; vertical-align: .2em; margin-left: .3em; }
+.cue.past { opacity: .38; }
+.cue.now .en { color: var(--kian); }
+.nextprev { color: var(--dim); font-size: 16px; padding-block: 4px; border-top: 1px dashed var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.talk-ctrl { display: grid; grid-template-columns: 72px 1fr 72px; gap: 10px; padding-block: 8px 10px; }
+.talk-ctrl button { min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; }
+.talk-ctrl .big { background: var(--kian); color: var(--on-accent); border-color: transparent; font-size: 20px; }
+.ov { position: absolute; inset: 0; background: var(--bg); z-index: 5; display: grid; grid-template-rows: auto 1fr auto; }
+.ov .scroll { padding-block: 8px 16px; }
+.ov-head { display: flex; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.ov-head h2 { margin: 0; font-size: 19px; flex: 1; min-width: 0; text-wrap: balance; }
+.ov-foot { display: flex; gap: 10px; padding-block: 8px 10px; border-top: 1px solid var(--line); }
+.ov-foot button { flex: 1; min-height: 56px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; }
+.ov-foot button.primary { background: var(--kian); color: var(--on-accent); border-color: transparent; }
+.script p { margin: 0 0 .55em; font-size: 20px; }
+.script .clk { color: var(--kian); font-weight: 600; font-size: 15px; margin: .4em 0; }
+.script .meta { color: var(--sub); font-size: 16px; }
+
+/* Q&A */
+#qa { display: flex; flex-direction: column; }      /* any number of strips (live box, find banner), the list takes the rest */
+#qa > * { flex: none; }
+#qa > #qaList { flex: 1 1 0; min-height: 96px; height: auto; }
+#qa > #live { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.search { display: flex; gap: 8px; padding-block: 10px 6px; }
+.search input { flex: 1; min-width: 0; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 0 14px; font-size: 18px; }
+.search button { min-width: 50px; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 20px; }
+.buy { display: flex; gap: 8px; align-items: stretch; padding-block: 2px 6px; }
+.buy .say { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 17px; line-height: 1.3; text-align: left; }
+.buy .say small { display: block; color: var(--sub); font-size: 14px; }
+.buy .bridge { flex: none; min-width: 96px; border-radius: 12px; border: 0; background: var(--kian); color: var(--on-accent); font-weight: 600; font-size: 16px; padding: 6px 10px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-block: 4px 8px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 44px; padding: 6px 12px; border-radius: 22px; border: 1px solid var(--line); background: var(--panel); font-size: 16px; font-weight: 500; white-space: nowrap; }
+.chip small { color: var(--sub); margin-left: 4px; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip[aria-pressed="true"] small { color: var(--bg); opacity: .75; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 10px 12px; display: grid; gap: 3px; min-height: 56px; }
+.row .rq { font-weight: 600; font-size: 18px; line-height: 1.25; }
+.row .ra { color: var(--sub); font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--sub); }
+.badge { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.badge.K { color: var(--kian); border-color: currentColor; } .badge.Cemre { color: var(--cemre); border-color: currentColor; }
+.badge.Alex { color: var(--alex); border-color: currentColor; } .badge.slide { color: var(--fg); }
+.badge.fill { color: var(--bad); border-color: currentColor; }
+.empty { color: var(--sub); padding: 16px 4px; font-size: 17px; }
+.sect { font-size: 14px; color: var(--sub); text-transform: uppercase; letter-spacing: .06em; margin: 12px 0 6px; }
+
+/* card detail */
+.card .q { font-size: 20px; font-weight: 600; line-height: 1.25; }
+.card .short { font-size: 24px; line-height: 1.3; font-weight: 500; margin: 10px 0 6px; }
+.card .cuezh { color: var(--sub); font-size: 17px; margin-bottom: 8px; }
+.steps { display: grid; gap: 8px; margin: 8px 0; }
+.step { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: start; font-size: 19px; line-height: 1.32; }
+.step b { font-size: 16px; text-align: center; border-radius: 8px; background: var(--panel2); padding: 2px 0; color: var(--kian); }
+.box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; background: var(--panel); }
+.box h3 { margin: 0 0 4px; font-size: 15px; color: var(--sub); font-weight: 600; letter-spacing: .03em; }
+.box.risk { border-color: var(--bad); }
+.box.risk h3 { color: var(--bad); }
+.box.fill { border-color: var(--warn); }
+.box.fill h3 { color: var(--warn); }
+.jump { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.src { font-size: 16px; line-height: 1.35; }
+.src .sp { font-weight: 600; }
+.src .apa { color: var(--sub); font-size: 15px; margin-top: 2px; overflow-wrap: anywhere; }
+.src a { color: var(--ai); }
+.follow p { margin: 0 0 8px; font-size: 17px; }
+.follow .fq { font-weight: 600; }
+.toggle40 { width: 100%; min-height: 48px; border-radius: 12px; border: 1px dashed var(--line); background: none; font-weight: 600; color: var(--kian); }
+
+/* frames */
+.frame { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); margin-bottom: 10px; }
+.frame summary { list-style: none; padding: 12px; font-weight: 600; font-size: 18px; min-height: 52px; display: flex; gap: 8px; align-items: center; }
+.frame summary::-webkit-details-marker { display: none; }
+.frame summary small { color: var(--sub); font-weight: 500; font-size: 14px; }
+.frame .body { padding: 0 12px 12px; }
+.frame .line { font-size: 18px; margin: 0 0 6px; line-height: 1.32; }
+.tag { font-size: 12px; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: var(--sub); margin-left: 4px; vertical-align: .15em; }
+.tag.C { color: var(--ok); border-color: currentColor; }
+
+/* practice + prep */
+.panel { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.panel h2 { margin: 0 0 4px; font-size: 19px; }
+.panel p { margin: 4px 0 8px; color: var(--sub); font-size: 16px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); font-weight: 600; }
+.btn.primary { background: var(--kian); color: var(--on-accent); border-color: transparent; }
+.btn.ok { color: var(--ok); } .btn.warn { color: var(--warn); } .btn.bad { color: var(--bad); }
+.drillq { font-size: 26px; font-weight: 600; line-height: 1.25; margin: 6px 0 10px; text-wrap: balance; }
+.stat { font-variant-numeric: tabular-nums; color: var(--sub); font-size: 15px; }
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.check input { width: 26px; height: 26px; flex: none; margin-top: 1px; accent-color: var(--kian); }
+table.t { border-collapse: collapse; width: 100%; font-size: 16px; }
+table.t td, table.t th { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+.who { font-weight: 600; } .who.Cemre { color: var(--cemre); } .who.Kian { color: var(--kian); } .who.Alex { color: var(--alex); }
+textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); padding: 10px; font-size: 17px; }
+.fb { white-space: pre-wrap; font-size: 17px; }
+.fade-1 { letter-spacing: .02em; }
+.banner { background: var(--kian); color: var(--on-accent); padding: 8px 12px; border-radius: 10px; font-weight: 600; margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+/* live listening in Q&A: what the mic heard, the closest card big, two more under it */
+.live { padding-block: 2px 8px; display: grid; gap: 6px; grid-auto-rows: max-content; }   /* rows keep their height; the box scrolls */
+.live[hidden] { display: none; }
+.live-head { display: flex; align-items: center; gap: 8px; color: var(--sub); font-size: 15px; min-height: 40px; }
+.live-head .rec { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; animation: rec 1.2s ease-in-out infinite; }
+.live-head .rec.off { animation: none; background: var(--dim); }
+@keyframes rec { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .live-head .rec { animation: none; } }
+.live-head button { margin-left: auto; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); padding: 0 12px; }
+.heard { color: var(--sub); font-style: italic; font-size: 16px; line-height: 1.3; max-height: 2.65em; overflow: hidden; }
+.best { text-align: left; width: 100%; border: 2px solid var(--line); background: var(--panel); border-radius: 14px; padding: 10px 12px; display: grid; gap: 4px; }
+.best.sure { border-color: var(--kian); }
+.best .lab { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--sub); }
+.best.sure .lab { color: var(--kian); }
+.best .rq, .best .ra, .best .cz, #liveMore .rq { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.best .rq { font-weight: 600; font-size: 19px; line-height: 1.25; -webkit-line-clamp: 3; }
+.best .ra { font-size: 18px; line-height: 1.3; -webkit-line-clamp: 3; }
+.best .cz { font-size: 15px; color: var(--sub); -webkit-line-clamp: 2; }
+#liveMore .rq { -webkit-line-clamp: 2; }
+/* phones whose browser can't lend the page its mic: the question comes in through the keyboard's own 🎤 */
+#liveType { flex: 1; min-width: 0; min-height: 50px; height: 50px; resize: none; line-height: 1.3; padding: 6px 12px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 17px; }
+#qa.kbd #q { display: none; }                       /* keyboard mode: the box sits where the search field was */
+.heard:empty { display: none; }
+#live.kbdon .best .rq, #live.kbdon .best .ra { -webkit-line-clamp: 2; }   /* shorter while the keyboard is up */
+#live.kbdon .best .cz { -webkit-line-clamp: 1; }
+#liveType[hidden], .live-hint[hidden] { display: none; }
+.live-hint { color: var(--sub); font-size: 15px; line-height: 1.35; }
+#qMic[aria-pressed="true"] { background: var(--kian); color: var(--on-accent); border-color: var(--kian); }
+.banner button { margin-left: auto; min-height: 40px; border-radius: 8px; border: 0; background: var(--on-accent); color: var(--kian); font-weight: 600; padding: 0 10px; }
+@media (prefers-reduced-motion: no-preference) { .pace i { transition: width .5s linear; } }
+</style>
+
+<div class="app" id="app">
+  <header class="status wrap">
+    <div class="where" id="where">Talk <small>· ready</small></div>
+    <div class="clock idle" id="clock">0:00</div>
+    <div class="dot" id="wakeDot" title="Screen wake"></div>
+  </header>
+
+  <main class="view wrap" id="talk" aria-label="Talk notes">
+    <div class="talk-head"><span class="sn" id="tSn">S6</span><span class="st" id="tSt"></span><span class="bud" id="tBud"></span></div>
+    <div><div class="pace" id="pace"><i id="paceBar"></i></div><div class="paceinfo" id="paceInfo">Tap Start when you say “Thank you, Cemre.”</div></div>
+    <div class="cues" id="cues" aria-live="polite"></div>
+    <div class="nextprev" id="nextPrev"></div>
+    <div class="talk-ctrl">
+      <button id="tBack" aria-label="Previous slide">◀</button>
+      <button class="big" id="tNext">Start</button>
+      <button id="tScript" aria-label="Full script">Script</button>
+    </div>
+  </main>
+
+  <main class="view" id="qa" hidden aria-label="Q&A finder">
+    <div class="search wrap">
+      <input id="q" type="search" placeholder="Search: detector · 偏见 · pj · 6000" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search questions">
+      <textarea id="liveType" rows="1" hidden aria-label="The question, from your keyboard’s 🎤 or typed" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="The question appears here"></textarea>
+      <button id="qMic" aria-label="Listen for the question" aria-pressed="false">🎤</button>
+      <button id="qClear" aria-label="Clear search">×</button>
+    </div>
+    <div class="live wrap" id="live" hidden>
+      <div class="live-head"><span class="rec off" id="liveDot" aria-hidden="true"></span><span id="liveState" role="status"></span><button id="liveNew">New question</button></div>
+      <div class="live-hint" id="liveHint" hidden></div>
+      <div class="heard" id="liveHeard"></div>
+      <div id="liveBest"></div>
+      <div class="list" id="liveMore"></div>
+    </div>
+    <div class="buy wrap">
+      <button class="say" id="buySay" aria-label="Next time-gaining phrase"><small>Buy time · tap for another</small><span id="buyText"></span></button>
+      <button class="bridge" id="bridgeBtn">Not in my notes</button>
+    </div>
+    <div class="chips wrap" id="chips" role="toolbar" aria-label="Topics"></div>
+    <div class="scroll wrap" id="qaList"></div>
+  </main>
+
+  <main class="view" id="practice" hidden aria-label="Practice"><div class="scroll wrap" id="practiceBody"></div></main>
+  <main class="view" id="prep" hidden aria-label="Prepare and settings"><div class="scroll wrap" id="prepBody"></div></main>
+
+  <nav class="tabs" role="tablist" aria-label="Modes">
+    <button role="tab" data-tab="talk" aria-selected="true">Talk<span>讲稿</span></button>
+    <button role="tab" data-tab="qa" aria-selected="false">Q&amp;A<span>问答</span></button>
+    <button role="tab" data-tab="practice" aria-selected="false" id="tabPractice">Practice<span>练习</span></button>
+    <button role="tab" data-tab="prep" aria-selected="false">Prep<span>准备</span></button>
+  </nav>
+</div>
+
+<script id="talkData" type="application/json">
+{"plan":[{"n":6,"title":"AI can be biased or wrong","budget":50,"cum":52,"clicks":5},{"n":7,"title":"From homework to a court case","budget":60,"cum":110,"clicks":3},{"n":8,"title":"Every student should learn to use AI responsibly","budget":50,"cum":159,"clicks":3}],"screens":[{"id":"s4","sn":"S6","label":"1/3","title":"AI can be biased or wrong","slide":6,"chunks":[{"pre":1,"en":"Look at Cemre: “Thank you, Cemre.”","zh":"先看着 Cemre 道谢","say":"Thank you, Cemre."},{"en":"As Cemre showed, real advantages","zh":"Cemre 讲了优点：接着 Cemre 的内容说","say":"As Cemre showed, AI has real advantages."},{"en":"My part: disadvantages · Fitzgerald and Curtis 2025","zh":"我讲缺点，依据 2025 年的文章","say":"My part is about the disadvantages, based on a 2025 article by Fitzgerald and Curtis."},{"click":1,"hook":1,"en":"First: biased or wrong, still sounds right","zh":"AI 可能有偏见或出错，却听起来对","say":"First, an AI answer can be biased or simply wrong, and still sound right."},{"en":"Bias = an unfair, one-sided view","zh":"解释 bias","say":"Bias means an unfair, one-sided view."},{"click":2,"hook":2,"en":"Second: our own bias shapes what we ask","zh":"我们自己的偏见影响提问和理解","say":"Second, even our own bias could shape what we ask and how we read the answers."},{"click":3,"en":"Third: AI wrong → someone responsible","zh":"AI 错了要有人负责","say":"Third, when AI is wrong, someone must take responsibility."},{"click":4,"en":"Example: ABC · 2024 · about 6,000 accused","zh":"ABC 报道：一所澳洲大学约 6000 名学生被指控","say":"For example, the ABC reported that in 2024, one Australian university used AI technology to accuse about 6,000 students of academic misconduct."},{"en":"But many had done nothing wrong","zh":"很多人什么都没做错","say":"But many of them had done nothing wrong."},{"click":5,"hook":3,"en":"I think the university is mainly responsible","zh":"平平地说完，不加重音","say":"I think the university is mainly responsible here."}]},{"id":"s5","sn":"S7","label":"2/3","title":"From homework to a court case","slide":7,"chunks":[{"en":"These problems matter: cost of uncritical use grows","zh":"代价会变大（先解释 uncritical）","say":"These problems matter, because my article says the cost of uncritical use grows."},{"en":"Uncritical use = using AI without checking","zh":"不加思考、不检查就用","say":"Uncritical use means using AI without checking it."},{"click":1,"cut":1,"en":"This happened to me.","zh":"","say":"This happened to me."},{"en":"AI felt new → used it for my homework","zh":"觉得新奇，用 AI 帮我做作业","say":"When AI felt new and exciting, I tried using it to help me with my homework."},{"en":"My teacher marked it wrong","zh":"老师画了错号","say":"My teacher marked it wrong."},{"cut":2,"en":"Later: beginning and end did not match","zh":"后来发现前后对不上","say":"Later, when I reviewed it, the beginning and the end did not match."},{"en":"Serious, but it only affected my mark","zh":"很严重，但只影响我的分数","say":"That was a serious problem, but it only affected my mark."},{"click":2,"en":"Imagine: a teacher, AI, a careless lesson plan","zh":"老师粗心地用 AI 备课","say":"Now imagine a teacher using AI carelessly for a lesson plan."},{"en":"A whole class: biased or just plain wrong history","zh":"全班可能学到错误的历史","say":"A whole class might learn history that is biased or just plain wrong."},{"click":3,"hook":4,"en":"Senior lawyer · murder case · Victoria · fake quotes","zh":"维州（不说 Melbourne）资深律师交了假引语和不存在的判例","say":"Even a senior lawyer in a murder case in Victoria submitted AI-generated fake quotes and cases that did not exist."},{"en":"→ a client's case at risk","zh":"客户的案子有风险","say":"That could put a client's case at risk."}]},{"id":"s6","sn":"S8","label":"3/3","title":"Learn to use AI responsibly","slide":8,"chunks":[{"hook":5,"en":"What should change? Education, not a ban","zh":"我的看法：是教育，不是禁止","say":"So, what should change? In my view, the answer is education, not a ban."},{"en":"Most Australian uni students: not formally taught","zh":"大多数澳洲大学生没被正式教过","say":"Fitzgerald and Curtis point out that most Australian university students are not formally taught to use AI critically, ethically or responsibly."},{"click":1,"en":"Goal: AI's limits + human judgement","zh":"每个学生都要懂 AI 的局限和人的判断","say":"They argue every student should learn AI's limits and why human judgement matters."},{"click":2,"hook":6,"en":"My rule: AI explains the approach; I do the work","zh":"我的规则（平平地说）","say":"After that homework, I made a simple rule: AI explains the approach; I do the work."},{"click":3,"en":"Slowly: AI can help… critically and responsibly","zh":"慢慢说，说完停一秒，看着观众","say":"So my message is: AI can help students, but only if they learn to use it critically and responsibly."}]},{"id":"hand","sn":"→ Alex","label":"handover","title":"Hand over to Alex","slide":8,"chunks":[{"cut":2,"en":"That is my part.","zh":"","say":"That is my part."},{"en":"Next question: is AI feedback as good as teacher feedback?","zh":"说出下一个问题","say":"The next question is: is AI feedback as good as teacher feedback?"},{"en":"Alex will answer it.","zh":"点名 Alex → 点击下一页 → 看向 Alex，退后一步","say":"Alex will answer it."}]}],"pron":{"s4":"disadvantages: dis-ad-VAN-tij-iz · Fitzgerald: fits-JERR-uld · biased: BYE-ust · accuse: uh-KYOOZ · misconduct: mis-KON-dukt · responsible: rih-SPON-suh-bul · 6,000: six thousand","s5":"uncritical: un-KRIT-ih-kul · lawyer: LOY-er · senior: SEEN-yer · Victoria: vik-TOR-ee-uh · submitted: sub-MIT-id · AI-generated: ay-eye-JEN-uh-ray-tid · exist: ig-ZIST","s6":"education: ej-oo-KAY-shun · ban (not band) · formally: FOR-muh-lee · critically: KRIT-ik-lee · ethically: ETH-ik-lee · judgement: JUJ-ment · approach: uh-PROHCH","hand":"Cemre: jem-reh · feedback: FEED-bak"}}
+</script>
+
+<script id="framesData" type="application/json">
+{"buy":[["So, your question is about ___, right?","复述问题，同时争取时间"],["Let me think about that for a second.","先停一下"],["That's an interesting question.","最多用一次 good / interesting question"],["Well, it depends on ___.","取决于……"],["Let me answer that in two parts.","分两部分回答"],["It's difficult to say exactly, but ___.","很难说得准，但是……"]],"frames":[{"id":"master","t":"Every answer: 答 → 据 → 例 → 回","zh":"答-据-例-回（课程的 4 E's）","lines":[["答","Yes, I think so. / No, I don't think so. / It depends on ___. / Partly.",""],["据","According to an ABC report from 2025, ___. / In their 2025 article, Fitzgerald and Curtis argue that ___.",""],["例","For example, ___. / A good example of this is ___.","C"],["回","So, in my view, ___. / As a result, ___.","C"],["✓","Does that answer your question?",""]]},{"id":"bridge","t":"Too broad / not in my notes","zh":"像“澳洲用得最多的枪”那种：先诚实，再连回证据","lines":[["1","That's a bit outside what we researched, so I don't want to guess a number.",""],["2","What I can tell you is ___ [closest fact from my notes].",""],["3","So, coming back to AI in education, ___.",""],["+","I'd be happy to check that and tell you later.",""]]},{"id":"unknown","t":"I don't know","zh":"不编、不猜","lines":[["1","I'm not sure about the exact figure, and I don't want to guess.",""],["2","But what I do know is ___.",""],["3","We don't have enough evidence to show that ___.",""]]},{"id":"clarify","t":"Unclear question","zh":"给出你的理解让对方选，不要反复说听不懂","lines":[["1","Sorry, do you mean ___ or ___?",""],["2","So, are you asking whether ___?",""],["3","Sorry, I didn't catch the last part. Could you say it again?",""]]},{"id":"opinion","t":"Opinion / should","zh":"观点 → 原因 → 另一面 → 仍然坚持","lines":[["1","In my view, ___, because ___.",""],["2","To be fair, ___.",""],["3","But overall, I still think ___.",""]]},{"id":"challenge","t":"Challenge / “But isn't it…?”","zh":"冷静：承认对方有道理，再给证据","lines":[["1","That's a fair point. You're right that ___.",""],["2","However, according to ___, ___.",""],["3","So I still think ___.",""],["+","I take your point, but ___. / I see what you mean, but ___.",""]]},{"id":"two","t":"Two-part question","zh":"分开回答","lines":[["1","You asked two things. First, ___. Second, ___.",""],["2","Sorry, could you remind me of the second part?",""],["✓","Did I answer both parts?",""]]},{"id":"future","t":"What if / future","zh":"只说已知的","lines":[["1","Nobody can know for sure. But based on ___, I would expect ___.",""],["2","I can't really predict that, but what we do know is ___.",""]]},{"id":"define","t":"What is X?","zh":"定义 → 例子 → 为什么重要","lines":[["1","___ is a kind of ___ that ___.",""],["2","For example, ___.","C"],["3","It matters here because ___.",""]]},{"id":"personal","t":"Personal / your experience","zh":"只说真实的事","lines":[["1","Yes. For example, when I ___, I ___.",""],["2","That taught me that ___.",""]]},{"id":"pass","t":"Not my part → pass by name","zh":"永远用名字，不用 he / she","lines":[["C","That's more about the advantages, which Cemre covered. Cemre, would you like to answer that?",""],["A","Alex looked at AI feedback in detail, so Alex, would you like to answer?",""],["+","Can I add one point to what Alex said? / Building on Cemre's answer, ___.",""]]},{"id":"comment","t":"A comment, not a question","zh":"感谢、同意、连回自己","lines":[["1","Thank you, that's an interesting point. I agree, and it links to ___.",""]]}],"hedges":["In my view, ___","It seems to me that ___","I tend to think ___","The evidence suggests that ___","From my experience, ___"],"grammar":["If students ___, they might ___.","It was reported that ___.","Students who ___ often ___.","AI feedback is faster than teacher feedback, but less reliable.","This could ___."],"routine":"Listen to the end → breathe → look at the person → paraphrase → first sentence answers → one source → link back → stop. Look at the phone before you speak, not while you speak.","team":[["Cemre","Opening, advantages (robot Pink and the Narungga language; why AI and robotics work in classrooms)","Cemre covered the advantages, so Cemre, would you like to answer that?"],["Kian","Disadvantages: bias, errors, responsibility, detectors, the lawyer case, education not a ban",""],["Alex","AI feedback (84% vs 82% helpful; 60% vs 90% trusted), the conclusion","Alex looked at AI feedback, so Alex, would you like to answer?"]],"jumps":["Each answer card shows its own page (13–33): type the number + Enter, from any slide","One page = one piece of evidence: say your answer, point at one number or quote","Back to “Thank you”: tap ‹ Back (bottom left), or type 12 + Enter","Don’t press → or space on those pages: it leaves the page","No phone? Slide 12’s notes list every page; Ctrl+S in the show lists all slides"]}
+</script>
+
+<script>
+(() => {
+'use strict';
+// ------------------------------------------------------------------ storage (per device; optional account sync below)
+const KEY = 'kian-notes-v1';
+const DEF = { tab: 'talk', screen: 0, t0: null, splits: [], theme: 'dark', cue: 26, zh: true, step: false, pins: [], recent: [],
+  rating: {}, drill: [], find: [], runs: [], checks: {}, classMode: false, updated: 0 };
+let S = Object.assign({}, DEF);
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign({}, DEF, JSON.parse(raw)); } catch (e) {}
+let saveTimer = null;
+function save(sync = true) {
+  S.updated = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  if (sync) { clearTimeout(saveTimer); saveTimer = setTimeout(syncUp, 2500); }
+}
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return n;
+};
+const TALK = JSON.parse($('#talkData').textContent);
+const FR = JSON.parse($('#framesData').textContent);
+let BANK = { categories: [], cards: [], sources: [] };
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+// ------------------------------------------------------------------ theme and size
+function applyTheme() {
+  const r = document.documentElement;
+  r.classList.toggle('force-dark', S.theme === 'dark');
+  r.classList.toggle('force-light', S.theme === 'light');
+  r.style.setProperty('--cue', S.cue + 'px');
+}
+applyTheme();
+
+// ------------------------------------------------------------------ tabs
+const tabs = [...document.querySelectorAll('.tabs button')];
+function showTab(t) {
+  if (S.classMode && t === 'practice') t = 'qa';
+  if (t !== 'qa') liveStopIfOn();          // the Q&A mic listens only on the Q&A screen
+  if (dict && dictTarget && dictTarget !== liveRoute) { dict.stop().catch(() => {}); dictTarget = null; }   // a Practice mic never outlives its panel
+  S.tab = t; save(false);
+  for (const b of tabs) b.setAttribute('aria-selected', String(b.dataset.tab === t));
+  for (const id of ['talk', 'qa', 'practice', 'prep']) $('#' + id).hidden = id !== t;
+  if (t === 'talk') renderTalk();
+  if (t === 'qa') renderQA();
+  if (t === 'practice') renderPractice();
+  if (t === 'prep') renderPrep();
+  updateWhere();
+}
+let pressTimer = null;
+for (const b of tabs) {
+  b.addEventListener('click', () => { if (talkLive() && S.tab === 'talk' && b.dataset.tab !== 'talk' && b.dataset.tab !== 'qa') return; showTab(b.dataset.tab); });
+  // while the talk clock runs, leaving Talk for Practice/Prep needs a long press (stray taps do nothing)
+  b.addEventListener('pointerdown', () => { clearTimeout(pressTimer); pressTimer = setTimeout(() => showTab(b.dataset.tab), 550); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => clearTimeout(pressTimer));
+}
+function updateWhere() {
+  const w = $('#where');
+  if (S.tab === 'talk') { const sc = TALK.screens[S.screen]; w.replaceChildren('Talk ', el('small', { text: '· ' + sc.sn + ' ' + sc.label })); }
+  else if (S.tab === 'qa') w.replaceChildren('Q&A ', el('small', { text: '· ' + (BANK.cards.length || '…') + ' answers' }));
+  else if (S.tab === 'practice') w.replaceChildren('Practice ', el('small', { text: '· not for class' }));
+  else w.replaceChildren('Prep ', el('small', { text: '· before class' }));
+  $('#tabPractice').hidden = !!S.classMode;
+}
+
+// ------------------------------------------------------------------ wake lock
+let wake = null;
+async function keepAwake() {
+  const d = $('#wakeDot');
+  try {
+    if (!('wakeLock' in navigator)) throw new Error('unsupported');
+    wake = await navigator.wakeLock.request('screen');
+    d.className = 'dot on'; d.title = 'Screen stays on';
+    wake.addEventListener('release', () => { d.className = 'dot off'; d.title = 'Screen may sleep'; });
+  } catch (e) { d.className = 'dot off'; d.title = 'Screen may sleep: set Auto-Lock to Never'; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (wake || S.t0)) keepAwake(); });
+
+// ------------------------------------------------------------------ talk
+const talkLive = () => !!S.t0;
+let lastTap = 0;
+function elapsed() { return S.t0 ? (Date.now() - S.t0) / 1000 : 0; }
+function planFor(i) { const sc = TALK.screens[i]; return TALK.plan.find(p => p.n === sc.slide && sc.id !== 'hand'); }
+function renderTalk() {
+  const sc = TALK.screens[S.screen];
+  $('#tSn').textContent = sc.sn;
+  $('#tSt').textContent = sc.title;
+  const p = planFor(S.screen);
+  $('#tBud').textContent = p ? '~' + p.budget + ' s · by ' + mmss(p.cum) : 'by 2:39';
+  const box = $('#cues');
+  box.replaceChildren();
+  let group = 0;
+  for (const c of sc.chunks) {
+    if (c.click) group = c.click;
+    const cls = ['cue'];
+    if (c.cut) cls.push('cut' + c.cut);
+    const mk = c.click ? '▶' + c.click : (c.pre ? '•' : (c.cond ? '?' : ''));
+    const en = el('span', { class: 'en' }, c.en, c.hook ? el('span', { class: 'hk', text: '◆' + c.hook }) : null);
+    const kids = [el('span', { class: 'mk', text: mk }), en];
+    if (S.zh && c.zh) kids.push(el('span', { class: 'zh', text: c.zh }));
+    box.append(el('div', { class: cls.join(' '), 'data-g': group }, kids));
+  }
+  const nx = TALK.screens[S.screen + 1];
+  $('#nextPrev').textContent = nx ? 'Next · ' + nx.sn + ' · ' + nx.chunks[0].en : 'Next · Q&A (tap the Q&A tab)';
+  $('#tNext').textContent = !S.t0 ? 'Start' : (nx ? 'Next ▶ ' + nx.sn : 'Done');
+  $('#tBack').disabled = S.screen === 0;
+  fitCues();
+  paceTick();
+  updateWhere();
+}
+function fitCues() {
+  // largest cue size that fits without scrolling; if even 20 px does not fit, hide the Chinese hints and try again
+  const box = $('#cues');
+  if (!box.clientHeight) return;
+  const over = () => box.scrollHeight > box.clientHeight + 1;
+  box.classList.remove('nozh');
+  let size = S.cue;
+  box.style.fontSize = size + 'px';
+  while (over() && size > 20) { size -= 1; box.style.fontSize = size + 'px'; }
+  if (over() && S.zh) {
+    box.classList.add('nozh');
+    size = S.cue; box.style.fontSize = size + 'px';
+    while (over() && size > 18) { size -= 1; box.style.fontSize = size + 'px'; }
+  }
+}
+window.addEventListener('resize', () => { if (S.tab === 'talk') fitCues(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.tab === 'talk') fitCues(); });
+if ('ResizeObserver' in window) new ResizeObserver(() => { if (S.tab === 'talk') fitCues(); }).observe(document.getElementById('cues'));
+function paceTick() {
+  const t = elapsed();
+  const clock = $('#clock');
+  clock.textContent = mmss(t);
+  clock.classList.toggle('idle', !S.t0);
+  const total = 159, bar = $('#paceBar');
+  bar.style.width = Math.min(100, t / 180 * 100) + '%';
+  bar.className = t > 170 ? 'red' : (t > total * 0.8 ? 'amber' : '');
+  const pace = $('#pace');
+  if (!pace.dataset.marks) { for (const p of TALK.plan) pace.append(el('b', { style: 'left:' + (p.cum / 180 * 100) + '%' })); pace.dataset.marks = '1'; }
+  const info = $('#paceInfo');
+  if (!S.t0) { info.textContent = 'Tap Start when you say “Thank you, Cemre.”'; info.className = 'paceinfo'; $('#cues').classList.remove('skipnow'); return; }
+  const p = planFor(S.screen);
+  let behind = 0;
+  if (p) behind = t - p.cum;
+  const skip = behind > -8 && p && t > p.cum - 8;
+  const late = p ? Math.round(t - (p.cum - p.budget)) : 0;
+  info.className = 'paceinfo' + (skip ? ' behind' : '');
+  if (p) info.textContent = (skip ? 'Behind: skip the crossed lines · ' : 'On time · ') + 'this slide should end by ' + mmss(p.cum);
+  else info.textContent = t > 180 ? 'Over 3:00: say “Alex will answer it.” now' : 'Hand over by 2:39';
+  $('#cues').classList.toggle('skipnow', !!skip);
+}
+setInterval(() => { if (S.t0) paceTick(); }, 500);
+function talkNext() {
+  const now = Date.now();
+  if (now - lastTap < 400) return;
+  lastTap = now;
+  if (!S.t0) { S.t0 = Date.now(); S.splits = []; keepAwake(); save(); renderTalk(); return; }
+  if (S.screen < TALK.screens.length - 1) { S.splits.push(Math.round(elapsed())); S.screen++; save(); renderTalk(); }
+  else { S.splits.push(Math.round(elapsed())); S.runs.unshift({ at: Date.now(), splits: S.splits.slice(), live: true }); S.runs = S.runs.slice(0, 12); S.t0 = null; S.screen = 0; save(); paceTick(); showTab('qa'); }
+}
+$('#tNext').addEventListener('click', talkNext);
+$('#tBack').addEventListener('click', () => { if (S.screen > 0) { S.screen--; save(); renderTalk(); } });
+// tapping the cue area also advances, but not near the screen edges or with two fingers
+$('#cues').addEventListener('pointerup', e => {
+  if (!e.isPrimary) return;
+  const w = window.innerWidth;
+  if (e.clientX < 20 || e.clientX > w - 20) return;
+  if (S.t0) talkNext();
+});
+$('#tScript').addEventListener('click', () => openScript(S.screen));
+$('#clock').addEventListener('dblclick', () => { S.t0 = null; S.screen = 0; save(); renderTalk(); });
+function openScript(i) {
+  const sc = TALK.screens[i];
+  const body = el('div', { class: 'scroll wrap script' });
+  for (const c of sc.chunks) {
+    if (c.click) body.append(el('div', { class: 'clk', text: '▶ click ' + c.click }));
+    body.append(el('p', {}, c.say, c.cut ? el('span', { class: 'meta', text: c.cut === 1 ? '  (可删)' : '  (还超时再删)' }) : null, c.hook ? el('span', { class: 'meta', text: '  ◆ hook ' + c.hook + ': same pace, no stress' }) : null));
+  }
+  if (TALK.pron[sc.id]) body.append(el('div', { class: 'box' }, el('h3', { text: 'Pronunciation' }), el('div', { class: 'meta', text: TALK.pron[sc.id] })));
+  overlay($('#talk'), sc.sn + ' · full script', body, [['Close', null, true]]);
+}
+function overlay(host, title, body, buttons) {
+  if (host === $('#qa')) liveStopIfOn();   // a sheet over Q&A covers the ■ button: stop, so his own answer is not matched
+  const ov = el('div', { class: 'ov', role: 'dialog', 'aria-label': title });
+  const head = el('div', { class: 'ov-head wrap' }, el('h2', { text: title }), el('button', { class: 'iconbtn', 'aria-label': 'Close', onclick: () => ov.remove(), text: '×' }));
+  const foot = el('div', { class: 'ov-foot wrap' });
+  for (const [label, fn, primary] of buttons) foot.append(el('button', { class: primary ? 'primary' : '', onclick: () => { if (fn) fn(ov); else ov.remove(); }, text: label }));
+  ov.append(head, body, foot);
+  host.append(ov);
+  return ov;
+}
+
+// ------------------------------------------------------------------ search (English, Chinese, pinyin initials, typos)
+function norm(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2019\u2018]/g, "'"); }
+function lev1(a, b) { // edit distance <= 1 (or 2 for long words)
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+let DF = {}, NCARDS = 1;
+const splitTok = s => s.split(/[^a-z0-9$%]+/).filter(w => w.length > 1);
+function indexCards() {
+  DF = {}; NCARDS = Math.max(1, BANK.cards.length);
+  const catTxt = {};
+  for (const k of BANK.categories) catTxt[k.id] = { en: norm(k.en), zh: k.zh || '' };
+  for (const c of BANK.cards) {
+    const qtext = norm([c.q, ...(c.variants || [])].join(' '));
+    const other = norm([...(c.kw || []), c.short || '', (catTxt[c.cat] || {}).en || ''].join(' '));
+    c._qtok = new Set(splitTok(qtext));
+    c._tok = [...new Set(splitTok(qtext + ' ' + other))];
+    c._zh = (c.zh || []).join(' ') + ' ' + (c.cue_zh || '');
+    c._czh = (catTxt[c.cat] || {}).zh || '';
+    c._py = (c.py || []).map(norm);
+    c._qn = qtext;
+    for (const w of c._tok) DF[w] = (DF[w] || 0) + 1;
+  }
+}
+const idf = w => Math.log(1 + NCARDS / (DF[w] || 1));   // rare words count more than "ai" or "students"
+function score(c, q) {
+  const qn = norm(q).trim();
+  if (!qn) return 0;
+  let s = 0;
+  if (qn.length > 3 && c._qn.includes(qn)) s += 30;
+  const zhq = q.replace(/[^\u4e00-\u9fff]/g, '');
+  if (zhq) {
+    if (c._czh && c._czh.includes(zhq)) s += 25;
+    if (c._zh.includes(zhq)) s += 20;
+  }
+  for (const t of qn.split(/\s+/).filter(Boolean)) {
+    if (/[\u4e00-\u9fff]/.test(t)) { if (c._zh.includes(t)) s += 6; continue; }
+    if (c._py.some(p => p === t)) s += 14; else if (t.length >= 2 && c._py.some(p => p.startsWith(t))) s += 6;
+    let best = 0, hit = null;
+    for (const w of c._tok) {
+      if (w === t) { best = 10; hit = w; break; }
+      if (t.length >= 2 && w.startsWith(t) && best < 7) { best = 7; hit = w; }
+      else if (best < 5 && t.length >= 4 && w.length >= 4 && w[0] === t[0] && lev1(t, w) <= (t.length >= 7 ? 2 : 1)) { best = 5; hit = w; }
+    }
+    if (hit) s += best * idf(hit) * (c._qtok.has(hit) ? 1.5 : 1);
+  }
+  return s;
+}
+
+// ------------------------------------------------------------------ Q&A
+let curCat = 'top', buyIx = 0;
+function catName(id) { const c = BANK.categories.find(x => x.id === id); return c ? c.en : id; }
+function renderBuy() { const b = FR.buy[buyIx % FR.buy.length]; $('#buyText').textContent = b[0]; }
+$('#buySay').addEventListener('click', () => { buyIx++; renderBuy(); });
+$('#bridgeBtn').addEventListener('click', () => openFrames());
+let qTimer = null;
+$('#q').addEventListener('input', () => { if (!live.on && (live.text || live.partial || live.msg)) { live.text = ''; live.partial = ''; live.msg = ''; renderLive(); } clearTimeout(qTimer); qTimer = setTimeout(renderQAList, 120); });
+$('#qClear').addEventListener('click', () => { $('#q').value = ''; renderQAList(); $('#q').focus(); });
+function renderChips() {
+  const box = $('#chips');
+  box.replaceChildren();
+  const mk = (id, label, n) => el('button', { class: 'chip', 'aria-pressed': String(curCat === id), onclick: () => { curCat = id; $('#q').value = ''; renderChips(); renderQAList(); } }, label, n != null ? el('small', { text: n }) : null);
+  box.append(mk('top', 'Most likely'));
+  if (S.pins.length) box.append(mk('pins', '★ Pinned', S.pins.length));
+  for (const c of BANK.categories) box.append(mk(c.id, c.zh ? c.en + ' · ' + c.zh : c.en, BANK.cards.filter(x => x.cat === c.id).length));
+  box.append(mk('all', 'All', BANK.cards.length));
+}
+function rowFor(c) {
+  const badges = el('div', { class: 'badges' });
+  if (c.to && c.to !== 'Kian') badges.append(el('span', { class: 'badge ' + c.to, text: c.to === 'group' ? 'group' : '→ ' + c.to }));
+  if (c.slide) badges.append(el('span', { class: 'badge slide', text: 'slide ' + c.slide }));
+  if (c.hook) badges.append(el('span', { class: 'badge K', text: '◆ hook ' + c.hook }));
+  if (c.basis === 'personal-fill-in') badges.append(el('span', { class: 'badge fill', text: 'fill in' }));
+  else if (c.fill_in) badges.append(el('span', { class: 'badge fill', text: 'blank in follow-up' }));
+  if (S.pins.includes(c.id)) badges.append(el('span', { class: 'badge', text: '★' }));
+  badges.append(el('span', { class: 'badge', text: catName(c.cat) }));
+  return el('button', { class: 'row', onclick: () => openCard(c.id) }, el('span', { class: 'rq', text: c.q }), el('span', { class: 'ra', text: c.short }), badges);
+}
+function renderQAList() {
+  const list = $('#qaList');
+  list.replaceChildren();
+  if (!BANK.cards.length) { list.append(el('div', { class: 'empty', text: 'Loading the answers…' })); return; }
+  const q = $('#q').value;
+  let items;
+  if (q.trim()) {
+    items = BANK.cards.map(c => [score(c, q), c]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 30).map(x => x[1]);
+    if (!items.length) {
+      list.append(el('div', { class: 'empty', text: 'Not in my notes. Be honest, then bridge back:' }),
+        el('div', { class: 'box' }, ...FR.frames.find(f => f.id === 'bridge').lines.map(([k, line]) => el('p', { class: 'line', style: 'font-size:19px;margin:0 0 8px' }, el('b', { text: k + '  ' }), line))),
+        el('button', { class: 'btn', onclick: () => openFrames(), text: 'All answer frames' }));
+      return;
+    }
+  } else if (curCat === 'top') {
+    if (S.recent.length) { list.append(el('div', { class: 'sect', text: 'Recent' })); const l = el('div', { class: 'list' }); for (const id of S.recent.slice(0, 4)) { const c = BANK.cards.find(x => x.id === id); if (c) l.append(rowFor(c)); } list.append(l); }
+    list.append(el('div', { class: 'sect', text: 'Most likely' }));
+    items = BANK.cards.slice().sort((a, b) => (b.likely - a.likely) || ((b.hook ? 1 : 0) - (a.hook ? 1 : 0))).slice(0, 40);
+  } else if (curCat === 'pins') items = S.pins.map(id => BANK.cards.find(x => x.id === id)).filter(Boolean);
+  else if (curCat === 'all') items = BANK.cards;
+  else items = BANK.cards.filter(c => c.cat === curCat).sort((a, b) => b.likely - a.likely);
+  const l = el('div', { class: 'list' });
+  for (const c of items) l.append(rowFor(c));
+  list.append(l);
+}
+function renderQA() { renderBuy(); renderChips(); renderQAList(); }
+function openCard(id, host = $('#qa')) {
+  const c = BANK.cards.find(x => x.id === id);
+  if (!c) return;
+  S.recent = [id, ...S.recent.filter(x => x !== id)].slice(0, 8); save();
+  if (drillFind && drillFind.id === id) finishFind(true);
+  const body = el('div', { class: 'scroll wrap card' });
+  body.append(el('div', { class: 'q', text: c.q }));
+  if (c.to && c.to !== 'Kian' && c.pass_line) body.append(el('div', { class: 'box' }, el('h3', { text: 'Pass it' }), el('div', { class: 'who ' + c.to, text: c.pass_line })));
+  body.append(el('div', { class: 'short', text: c.short }));
+  if (c.cue_zh) body.append(el('div', { class: 'cuezh', text: c.cue_zh }));
+  if (c.slide) body.append(el('div', { class: 'box' }, el('h3', { text: 'Show the backup slide' }), el('div', { class: 'jump', text: 'Type ' + c.slide + ' ↵   ·   back: ' + (BANK.back || 12) + ' ↵' })));
+  if (c.fill_in) body.append(el('div', { class: 'box fill' }, el('h3', { text: c.basis === 'personal-fill-in' ? 'Fill in before class (your own true answer)' : 'A blank in a follow-up: fill in your own true answer' }), el('div', { text: c.fill_in })));
+  if (c.basis === 'honest-unknown') body.append(el('div', { class: 'stat', text: 'No exact figure found: this answer says so honestly. Do not guess a number.' }));
+  const steps = el('div', { class: 'steps' });
+  const st = c.steps || {};
+  for (const [k, lab] of [['answer', '答'], ['evidence', '据'], ['example', '例'], ['fair', '另'], ['back', '回']]) if (st[k]) steps.append(el('div', { class: 'step' }, el('b', { text: lab }), el('span', { text: st[k] })));
+  const more = el('div', { hidden: true }, steps);
+  if ((c.follow || []).length) {
+    const f = el('div', { class: 'box follow' }, el('h3', { text: 'If they ask more' }));
+    for (const x of c.follow) f.append(el('p', {}, el('span', { class: 'fq', text: x.q + ' ' }), x.a));
+    more.append(f);
+  }
+  body.append(el('button', { class: 'toggle40', onclick: e => { more.hidden = !more.hidden; e.currentTarget.textContent = more.hidden ? 'Show the 40-second answer' : 'Hide the 40-second answer'; } , text: 'Show the 40-second answer' }), more);
+  if ((c.sources || []).length) {
+    const sb = el('div', { class: 'box' }, el('h3', { text: 'Source (say it, cite it)' }));
+    const groups = new Map();   // one block per reference, with every quote the card uses from it
+    for (const s of c.sources) { const k = s.apa || s.cite; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+    for (const [apa, list] of groups) {
+      const s = list[0];
+      const link = /^https:\/\//.test(s.url || '') ? el('a', { href: s.url, target: '_blank', rel: 'noopener', text: 'open source' }) : null;
+      const blk = el('div', { class: 'src', style: 'margin-bottom:8px' }, el('div', { class: 'sp', text: (s.spoken || '').replace(/^\(Follow-up\)\s*/, '') || s.cite }));
+      for (const x of list) if (x.quote) blk.append(el('div', { text: '“' + x.quote + '”' + (x.locator ? ' (' + x.locator + ')' : '') }));
+      blk.append(el('div', { class: 'apa', text: apa }), link);
+      sb.append(blk);
+    }
+    body.append(sb);
+  }
+  if (c.risk) body.append(el('div', { class: 'box risk' }, el('h3', { text: 'Never say / careful' }), el('div', { text: c.risk })));
+  if (c.pron) body.append(el('div', { class: 'box' }, el('h3', { text: 'Pronunciation' }), el('div', { text: c.pron })));
+  const pinned = S.pins.includes(id);
+  const btns = [[pinned ? '★ Unpin' : '☆ Pin', ov => { S.pins = pinned ? S.pins.filter(x => x !== id) : [id, ...S.pins]; save(); ov.remove(); openCard(id, host); renderChips(); }], ['Back to list', null, true]];
+  if (!S.classMode && speech.ok()) btns.unshift(['▶ Hear', () => speech.say(c.short)]);
+  overlay(host, catName(c.cat), body, btns);
+}
+function openFrames(host = $('#qa')) {
+  const body = el('div', { class: 'scroll wrap' });
+  body.append(el('div', { class: 'box' }, el('h3', { text: 'Routine' }), el('div', { text: FR.routine })));
+  for (const f of FR.frames) {
+    const d = el('details', { class: 'frame', open: f.id === 'bridge' ? true : null }, el('summary', {}, f.t, el('small', { text: f.zh })));
+    const b = el('div', { class: 'body' });
+    for (const [k, line, tag] of f.lines) b.append(el('p', { class: 'line' }, el('b', { text: k + '  ' }), line, tag ? el('span', { class: 'tag ' + tag, text: 'course' }) : null));
+    d.append(b); body.append(d);
+  }
+  const h = el('details', { class: 'frame' }, el('summary', {}, 'Hedges & grammar range', el('small', { text: '换着用，不要每句都 I think' })));
+  const hb = el('div', { class: 'body' });
+  for (const x of FR.hedges.concat(FR.grammar)) hb.append(el('p', { class: 'line', text: x }));
+  h.append(hb); body.append(h);
+  overlay(host, 'Answer frames', body, [['Back', null, true]]);
+}
+
+// ------------------------------------------------------------------ speech (practice only)
+const speech = {
+  tts: null,
+  ok() { return !!(this.tts || ('speechSynthesis' in window)); },
+  async say(text) {
+    try { if (this.tts) { await this.tts.speak(text, { language: 'en', rate: 0.9 }); return; } } catch (e) {}
+    try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
+};
+
+// ------------------------------------------------------------------ practice
+let drillCard = null, drillFind = null, sample = null, dict = null, dictTarget = null;
+function weightedPick() {
+  const pool = BANK.cards.filter(c => c.basis !== 'personal-fill-in' || c.fill_in);
+  const w = c => { const r = S.rating[c.id]; return (r === 'again' ? 6 : r === 'hard' ? 3 : r === 'good' ? 1 : 4) * (c.likely || 3); };
+  const total = pool.reduce((s, c) => s + w(c), 0);
+  let x = Math.random() * total;
+  for (const c of pool) { x -= w(c); if (x <= 0) return c; }
+  return pool[0];
+}
+function askText(c) { const v = (c.variants || []).filter(Boolean); return v.length && Math.random() < 0.5 ? v[Math.floor(Math.random() * v.length)] : c.q; }
+function renderPractice() {
+  const b = $('#practiceBody');
+  b.replaceChildren();
+  if (!BANK.cards.length) { b.append(el('div', { class: 'empty', text: 'Loading…' })); return; }
+  b.append(el('div', { class: 'box' }, el('h3', { text: 'For practice at home' }), el('div', { text: '练习用。正式 Q&A 时只看 Talk 和 Q&A，不要用这里的 AI 功能。' })));
+  // 1. flashcards
+  const fc = el('div', { class: 'panel' }, el('h2', { text: 'Answer drill' }), el('p', { text: 'Read the question, say your answer aloud (15 s), then check and rate. Weak cards come back more often.' }));
+  const fq = el('div', { class: 'drillq' });
+  const fa = el('div', { hidden: true });
+  const fbtn = el('div', { class: 'btns' });
+  const nextCard = () => { drillCard = weightedPick(); fq.textContent = askText(drillCard); fa.hidden = true; fa.replaceChildren(el('div', { class: 'short', text: drillCard.short }), el('div', { class: 'cuezh', text: drillCard.cue_zh || '' })); show(); };
+  const rate = r => { S.rating[drillCard.id] = r; S.drill.unshift({ id: drillCard.id, r, at: Date.now() }); S.drill = S.drill.slice(0, 300); save(); nextCard(); };
+  const show = () => fbtn.replaceChildren(el('button', { class: 'btn primary', onclick: () => { fa.hidden = false; fbtn.replaceChildren(el('button', { class: 'btn bad', onclick: () => rate('again'), text: 'Again' }), el('button', { class: 'btn warn', onclick: () => rate('hard'), text: 'Hard' }), el('button', { class: 'btn ok', onclick: () => rate('good'), text: 'Good' }), el('button', { class: 'btn', onclick: () => openCard(drillCard.id, $('#practice')), text: 'Full card' })); }, text: 'Show answer' }), el('button', { class: 'btn', onclick: nextCard, text: 'Skip' }));
+  const rated = Object.values(S.rating);
+  fc.append(fq, fa, fbtn, el('div', { class: 'stat', text: 'Rated: ' + rated.length + ' · good ' + rated.filter(x => x === 'good').length + ' · hard ' + rated.filter(x => x === 'hard').length + ' · again ' + rated.filter(x => x === 'again').length }));
+  b.append(fc); nextCard();
+  // 2. find drill
+  const fd = el('div', { class: 'panel' }, el('h2', { text: 'Find it in 5 seconds' }), el('p', { text: 'A question appears in other words. Find its card in Q&A (search or chips) as fast as you can.' }));
+  const times = S.find.map(x => x.ms).filter(x => x > 0).sort((a, b) => a - b);
+  const med = times.length ? times[Math.floor(times.length / 2)] / 1000 : null;
+  fd.append(el('div', { class: 'btns' }, el('button', { class: 'btn primary', onclick: startFind, text: 'Start a find' })), el('div', { class: 'stat', text: times.length ? 'Median ' + med.toFixed(1) + ' s over ' + times.length + ' finds (target ≤ 5 s)' : 'No finds yet' }));
+  b.append(fd);
+  // 3. run-through
+  const rt = el('div', { class: 'panel' }, el('h2', { text: 'Run-through timer' }), el('p', { text: 'Use Talk mode for a full run; your splits are kept here. Plan: S6 by 0:52, S7 by 1:50, end by 2:39.' }));
+  const tb = el('table', { class: 't' }, el('tr', {}, el('th', { text: 'Run' }), el('th', { text: 'S6' }), el('th', { text: 'S7' }), el('th', { text: 'S8' }), el('th', { text: 'End' })));
+  for (const r of S.runs.slice(0, 6)) tb.append(el('tr', {}, el('td', { text: new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }), ...[0, 1, 2, 3].map(i => el('td', { text: r.splits[i] != null ? mmss(r.splits[i]) : '–' }))));
+  rt.append(S.runs.length ? tb : el('div', { class: 'stat', text: 'No runs yet. Start one in Talk.' }), el('div', { class: 'btns' }, el('button', { class: 'btn', onclick: () => showTab('talk'), text: 'Go to Talk' })));
+  b.append(rt);
+  // 4. fading script
+  const fs = el('div', { class: 'panel' }, el('h2', { text: 'Fading script' }), el('p', { text: 'Level 1 full script → 2 first letters → 3 cues only. Say each line aloud from the cue.' }));
+  const lvl = el('div', { class: 'btns' });
+  const out = el('div', { class: 'script', style: 'margin-top:8px' });
+  const fade = (n, i) => { out.replaceChildren(); const sc = TALK.screens[i]; for (const c of sc.chunks) { let t = c.say; if (n === 2) t = c.say.split(/\s+/).map(w => w.length > 3 ? w[0] + '_'.repeat(Math.min(4, w.length - 1)) : w).join(' '); if (n === 3) t = c.en; out.append(el('p', { class: n === 2 ? 'fade-1' : '', text: (c.click ? '▶ ' : '') + t })); } };
+  let fi = 0;
+  for (const [i, sc] of TALK.screens.entries()) lvl.append(el('button', { class: 'btn', onclick: () => { fi = i; fade(1, i); }, text: sc.sn }));
+  for (const n of [1, 2, 3]) lvl.append(el('button', { class: 'btn', onclick: () => fade(n, fi), text: 'L' + n }));
+  fs.append(lvl, out); b.append(fs); fade(1, 0);
+  // 5. listen and find (a partner reads a question; the page writes it down and shows the likely cards)
+  b.append(listenPanel());
+  // 6. partner mode
+  const pm = el('div', { class: 'panel' }, el('h2', { text: 'Partner mode' }), el('p', { text: 'Give the phone to a friend. They read the question aloud; you answer without looking.' }), el('div', { class: 'btns' }, el('button', { class: 'btn', onclick: partner, text: 'Open partner screen' })));
+  b.append(pm);
+  // 6. AI coach
+  const ai = el('div', { class: 'panel', id: 'coach' }, el('h2', { text: 'AI coach (practice only)' }));
+  if (!sample) ai.append(el('p', { text: 'Not available in this view. It works on claude.ai when you are signed in.' }));
+  else coachUI(ai);
+  b.append(ai);
+}
+function listenPanel() {
+  const box = el('div', { class: 'panel' }, el('h2', { text: 'Listen and find (practice)' }),
+    el('p', { text: 'A partner reads any question aloud. The page writes it down and shows the three most likely cards. Say your answer first, then check. If there is no 🎤 button here, tap the box and use the 🎤 on your keyboard, or type.' }),
+    el('p', { text: '正式问答时用 Q&A 页面最上面的 🎤（先问老师可不可以用）。' }));
+  const heard = el('div', { class: 'drillq', style: 'min-height:1.3em' });
+  const input = el('input', { type: 'text', id: 'listenType', placeholder: 'Type, or use your keyboard’s 🎤', autocomplete: 'off', style: 'width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:17px' });
+  const res = el('div', { class: 'list', style: 'margin-top:8px' });
+  const show = text => {
+    heard.textContent = text ? '“' + text + '”' : '';
+    res.replaceChildren();
+    if (!text.trim()) return;
+    const top = liveMatch(text);
+    if (!top.length) { res.append(el('div', { class: 'empty', text: 'No close card: use the bridge frame (Not in my notes).' })); return; }
+    for (const [, c] of top) res.append(el('button', { class: 'row', onclick: () => openCard(c.id, $('#practice')) }, el('span', { class: 'rq', text: c.q }), el('span', { class: 'ra', text: c.short })));
+  };
+  let t = null;
+  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => show(input.value), 250); });
+  const btns = el('div', { class: 'btns', style: 'margin-bottom:8px' });
+  if (dict) {
+    let on = false, text = '';
+    const mic = el('button', { class: 'btn primary', text: '🎤 Listen' });
+    const route = {
+      partial: ({ text: p }) => { heard.textContent = '“' + (text + ' ' + p).trim() + '”'; },
+      final: ({ text: f }) => { text = (text + ' ' + f).trim(); show(text); },
+      state: ({ state }) => { on = state === 'listening'; mic.textContent = on ? '■ Stop' : '🎤 Listen'; },
+    };
+    mic.addEventListener('click', () => {
+      if (live.on) liveStop();
+      dictTarget = route;
+      if (on) { dict.stop().catch(() => {}); return; }
+      text = ''; heard.textContent = 'Listening…'; res.replaceChildren();
+      dict.start().catch(e => { heard.textContent = e && e.code === 'not_granted' ? 'Microphone is off for this page; type instead.' : 'The mic did not start; type instead.'; });
+    });
+    btns.append(mic);
+  } else {
+    btns.append(el('span', { class: 'stat', text: TOUCH ? 'Tap the box below, then the 🎤 on your keyboard (keyboard in English first).' : 'Type the question below, or dictate into the box (Windows: Windows key + H).' }));
+  }
+  box.append(btns, input, heard, res);
+  return box;
+}
+function startFind() {
+  const c = weightedPick();
+  drillFind = { id: c.id, t0: Date.now(), text: askText(c) };
+  showTab('qa');
+  const bn = el('div', { class: 'banner', id: 'findBanner' }, el('span', { text: '“' + drillFind.text + '”' }), el('button', { onclick: () => finishFind(false), text: 'Give up' }));
+  $('#qa .search').after(bn);
+}
+function finishFind(ok) {
+  const ms = Date.now() - drillFind.t0;
+  S.find.unshift({ id: drillFind.id, ms: ok ? ms : -1, at: Date.now() }); S.find = S.find.slice(0, 200); save();
+  const bn = $('#findBanner'); if (bn) bn.remove();
+  const id = drillFind.id; drillFind = null;
+  if (!ok) openCard(id);
+  else setTimeout(() => { const h = $('#qa .ov-head h2'); if (h) h.textContent = 'Found in ' + (ms / 1000).toFixed(1) + ' s'; }, 0);
+}
+function partner() {
+  let c = weightedPick();
+  const body = el('div', { class: 'scroll wrap' });
+  const draw = () => { body.replaceChildren(el('div', { class: 'drillq', style: 'font-size:30px', text: askText(c) }), ans); };
+  const ans = el('details', { class: 'frame' }, el('summary', { text: 'Show the model answer (for the friend)' }), el('div', { class: 'body' }, el('p', { class: 'line', text: c.short })));
+  draw();
+  overlay($('#practice'), 'Ask me this', body, [['Next question', ov => { c = weightedPick(); ans.replaceChildren(el('summary', { text: 'Show the model answer (for the friend)' }), el('div', { class: 'body' }, el('p', { class: 'line', text: c.short }))); ans.open = false; draw(); }], ['Close', null, true]]);
+}
+function coachUI(box) {
+  box.append(el('p', { text: 'Get a question, say or type your answer, and Claude checks it against your card: facts, length, grammar, one better sentence.' }));
+  const qline = el('div', { class: 'drillq' });
+  const ta = el('textarea', { id: 'coachAnswer', placeholder: 'Type your answer here, or use the mic' });
+  const out = el('div', { class: 'fb' });
+  let card = null, broad = false;
+  const btns = el('div', { class: 'btns' });
+  const newQ = () => { card = weightedPick(); broad = false; qline.textContent = askText(card); out.textContent = ''; ta.value = ''; };
+  const newBroad = async () => {
+    out.textContent = 'Thinking of a broad question…';
+    try {
+      const r = await sample('You are an EAP teacher in Melbourne. A student just presented the disadvantages of AI in education (bias and errors, a university AI detector that accused about 6,000 students, a lawyer with AI-made fake quotes, education not a ban). Ask ONE broad, adjacent question a teacher might ask that is NOT directly about the slides (like asking "which guns are used most in Australia" after a talk on hiding during a shooting). Reply with the question only.', { modelTier: 'quick', cache: false });
+      card = null; broad = true; qline.textContent = r.text.trim(); out.textContent = '';
+    } catch (e) { out.textContent = e && e.code === 'not_granted' ? 'Coach is turned off for this page.' : 'Could not get a question. Try again in a minute.'; }
+  };
+  const check = async () => {
+    const ans = ta.value.trim();
+    if (!ans) { out.textContent = 'Say or type your answer first.'; return; }
+    out.textContent = 'Checking…';
+    const ref = card ? JSON.stringify({ question: card.q, model_short: card.short, model_steps: card.steps, sources: (card.sources || []).map(s => s.cite), risk: card.risk }) : 'No prepared card: this is a broad question. Judge whether he was honest about limits, bridged back to his evidence, and invented nothing.';
+    try {
+      const r = await sample.json('You coach Kian, a Chinese international student (B1-B2 English) answering Q&A after his EAP presentation. Compare his spoken answer with the reference. Reply as JSON: {"verdict":"one short line","facts":"any fact that is wrong or unsupported by the reference (or none)","length":"too short / good / too long, with seconds estimate","language":"max 2 grammar or word fixes, quoting his words","better":"one improved version of his answer, max 3 short sentences, B1-B2, keep only facts from the reference","tip_zh":"one tip in simplified Chinese"}. Never add new facts. Question: ' + qline.textContent + '\nReference: ' + ref + '\nHis answer: ' + ans, { modelTier: 'default' });
+      out.textContent = ['✔ ' + r.verdict, 'Facts: ' + r.facts, 'Length: ' + r.length, 'Language: ' + r.language, 'Better: ' + r.better, '提示：' + r.tip_zh].join('\n\n');
+    } catch (e) { out.textContent = e && e.code === 'not_granted' ? 'Coach is turned off for this page.' : (e && e.code === 'rate_limited' ? 'Too many checks. Wait a minute.' : 'Could not check right now.'); }
+  };
+  btns.append(el('button', { class: 'btn', onclick: newQ, text: 'Question from my bank' }), el('button', { class: 'btn', onclick: newBroad, text: 'Surprise broad question' }));
+  if (dict) {
+    const mic = el('button', { class: 'btn', text: '🎤 Speak' });
+    let on = false;
+    const route = {
+      final: ({ text }) => { ta.value = (ta.value + ' ' + text).trim(); },
+      state: ({ state }) => { on = state === 'listening'; mic.textContent = on ? '■ Stop' : '🎤 Speak'; },
+    };
+    mic.addEventListener('click', () => {
+      dictTarget = route;
+      if (on) { dict.stop().catch(() => {}); return; }
+      dict.start().catch(e => { out.textContent = e && e.code === 'not_granted' ? 'Microphone is off for this page; type instead.' : 'Mic did not start; type instead.'; });
+    });
+    btns.append(mic);
+  }
+  btns.append(el('button', { class: 'btn primary', onclick: check, text: 'Check my answer' }));
+  box.append(qline, ta, btns, out);
+  newQ();
+}
+
+// ------------------------------------------------------------------ prep
+const CHECKS = [
+  ['focus', 'Focus / Do Not Disturb on (Time Sensitive off) · ringer silent', '开专注模式，不是飞行模式'],
+  ['lowpower', 'Low Power Mode off; battery 50% or more', '低电量模式会让屏幕 30 秒熄灭'],
+  ['awake', 'Green dot after Start; if red: Settings → Display → Auto-Lock → Never', '屏幕常亮'],
+  ['portrait', 'Portrait Orientation Lock on; brightness about half', ''],
+  ['open', 'Open this page 5 minutes before; do not close the tab', '提前打开，别关'],
+  ['reset', 'Talk reset to S6 (double-tap the clock to reset)', ''],
+  ['print', 'Printed notes in your pocket as a backup', '纸质备份'],
+  ['class', 'Class mode on (hides Practice and the AI coach)', '正式 Q&A 不用 AI 写答案；🎤 只在你自己的卡片里找'],
+  ['listen', 'Asked the teacher whether 🎤 Listen on my phone is OK in the Q&A', '先问老师；不行就只用搜索框'],
+  ['mictest', '🎤 tested on this phone, in this browser, in a noisy room', '上课前在自己手机上试一次'],
+  ['fill', 'Fill-in cards done (your own true answers)', '个人问题填好'],
+];
+function renderPrep() {
+  const b = $('#prepBody');
+  b.replaceChildren();
+  const cl = el('div', { class: 'panel' }, el('h2', { text: 'Before class' }));
+  for (const [k, t, zh] of CHECKS) {
+    const id = 'chk-' + k;
+    const cb = el('input', { type: 'checkbox', id, checked: S.checks[k] ? true : null, onchange: e => { S.checks[k] = e.target.checked; if (k === 'class') { S.classMode = e.target.checked; updateWhere(); } save(); } });
+    if (k === 'class') cb.checked = !!S.classMode;
+    cl.append(el('label', { class: 'check', for: id }, cb, el('span', {}, t, zh ? el('div', { class: 'stat', text: zh }) : null)));
+  }
+  cl.append(el('div', { class: 'btns', style: 'margin-top:10px' }, el('button', { class: 'btn', onclick: () => { keepAwake(); }, text: 'Test screen wake' }), el('button', { class: 'btn', onclick: () => { S.checks = {}; save(); renderPrep(); }, text: 'Untick all' })));
+  b.append(cl);
+  const set = el('div', { class: 'panel' }, el('h2', { text: 'Display' }));
+  set.append(el('div', { class: 'btns' },
+    el('button', { class: 'btn', onclick: () => { S.cue = Math.max(20, S.cue - 2); save(); applyTheme(); renderPrep(); }, text: 'A−' }),
+    el('span', { class: 'stat', style: 'align-self:center', text: 'Cue size ' + S.cue + ' px' }),
+    el('button', { class: 'btn', onclick: () => { S.cue = Math.min(40, S.cue + 2); save(); applyTheme(); renderPrep(); }, text: 'A+' })));
+  set.append(el('div', { class: 'btns', style: 'margin-top:8px' }, ...[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']].map(([v, l]) => el('button', { class: 'btn' + (S.theme === v ? ' primary' : ''), onclick: () => { S.theme = v; save(); applyTheme(); renderPrep(); }, text: l })),
+    el('button', { class: 'btn' + (S.zh ? ' primary' : ''), onclick: () => { S.zh = !S.zh; save(); renderPrep(); }, text: '中文提示 ' + (S.zh ? 'on' : 'off') })));
+  b.append(set);
+  const jp = el('div', { class: 'panel' }, el('h2', { text: 'Backup slides' }));
+  for (const j of FR.jumps) jp.append(el('div', { class: 'check', text: j }));
+  b.append(jp);
+  const tm = el('div', { class: 'panel' }, el('h2', { text: 'Who answers what' }));
+  const tt = el('table', { class: 't' });
+  for (const [who, what, pass] of FR.team) tt.append(el('tr', {}, el('td', { class: 'who ' + who, text: who }), el('td', {}, what, pass ? el('div', { class: 'stat', text: '“' + pass + '”' }) : null)));
+  tm.append(tt, el('p', { text: 'Always use the name, never he or she.' }));
+  b.append(tm);
+  const fr = el('div', { class: 'panel' }, el('h2', { text: 'Answer frames' }), el('p', { text: 'The same frames as the “Not in my notes” button in Q&A.' }), el('div', { class: 'btns' }, el('button', { class: 'btn', onclick: () => openFrames($('#prep')), text: 'Open frames' })));
+  b.append(fr);
+  const srcs = el('div', { class: 'panel' }, el('h2', { text: 'All sources' }));
+  const seen = new Map();
+  for (const c of BANK.cards) for (const s of c.sources || []) if (s.apa && !seen.has(s.apa)) seen.set(s.apa, s.url);
+  const sl = [...seen.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  for (const [apa, url] of sl) srcs.append(el('div', { class: 'src', style: 'margin-bottom:8px' }, el('div', { class: 'apa', text: apa }), /^https:\/\//.test(url || '') ? el('a', { href: url, target: '_blank', rel: 'noopener', text: 'open' }) : null));
+  srcs.prepend(el('p', { text: sl.length + ' references used in your answers.' }));
+  b.append(srcs);
+  const info = el('div', { class: 'panel' }, el('h2', { text: 'This page' }), el('p', { id: 'syncInfo', text: syncState }), el('p', { id: 'micInfo', text: micInfoText() }), el('p', { text: 'Answers: ' + BANK.cards.length + ' · updated ' + (BANK.updated || '') }));
+  b.append(info);
+}
+
+// ------------------------------------------------------------------ live listening in Q&A (29 Nov, Kian asked for it)
+// The mic writes down the question in the room and the page shows the closest of Kian's own cards. It only searches
+// his notes (nothing is written by AI), and the page saves nothing it hears. Tapping a card stops the mic, so his own
+// answer does not move the list. A pause of 6 s starts a new question; only the last 30 words are matched.
+const WSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const live = { on: false, text: '', partial: '', at: 0, mode: null, rec: null, userStop: false, timer: null, msg: '' };
+const web = { base: 0, len: 0, carry: '' };   // the browser's own recognition: where the current question starts
+const liveRoute = {
+  partial: ({ text }) => liveHear(text, false),
+  final: ({ text }) => liveHear(text, true),
+  state: ({ state, reason }) => liveState(state === 'listening', reason),
+};
+// spoken filler and question words carry no topic: they are dropped before matching what the mic heard
+const LIVE_STOP = new Set(('um uh er erm ah oh like so okay ok well yeah yes right i you your we our my me us they them it its this that these those ' +
+  'want wanted ask asking question questions kian cemre alex can could would should will please the a an is are was were be been do does did ' +
+  'what how why which who when where about exactly actually just really think mean meant said say saying tell of to in on for and or but if ' +
+  'there here have has had get got thing things kind sort maybe also very much more any some one two').split(' '));
+// what the mic heard -> search words: punctuation off ("now?" -> "now"), filler and question words out
+function liveKey(text) {
+  // hyphens and slashes split words as the card index does (one-sided -> one sided); a possessive 's goes
+  const all = norm(text).replace(/[-\u2010-\u2015\/]/g, ' ').split(/\s+/)
+    .map(w => w.replace(/[^a-z0-9'%$一-鿿]/g, '').replace(/^'+|'+$/g, '').replace(/'s$/, '')).filter(Boolean);
+  return all.filter(w => !LIVE_STOP.has(w)).join(' ');   // only filler heard: nothing to match yet
+}
+// ---- dictation repair (30 Nov). A phone's dictation gets names, acronyms and short words wrong ("tech SA" for TEQSA,
+// "turn it in" for Turnitin, "a I" for AI, "cheated" where the cards say "cheating"). Before the usual score, what it
+// typed is snapped to the bank's own words: known mis-hearings, split or spelled-out words joined, spoken numbers,
+// word endings, and words that sound like a rare bank word. The typed search box is not changed.
+const LM = { alias: true, join: true, num: true, stem: true, sound: true, prior: 0, bag: 0.4, old: 0.25 };   // weights tuned on test questions (30 Nov)
+// likely mis-hearings of the bank's names and acronyms (bank word: heard forms), checked against the bank's own words
+const DICT_ALIAS = {"ai":"a i","ban":"band|bands","uni":"you knee|you knees","acu":"a c u|ac u|a cu|ac you|ace you|australian catholic university|australian catholic uni","teqsa":"tech sa|tech sir|tech saw|tech sar|tech sur|tex a|texa|teksa|tek sa|tecsa","turnitin":"turn it in|turned it in|turnit in|turn itin","chatgpt":"chat gpt|chat g p t|chat gbt|chat g b t|chatgbt|chad gpt|chat jpt","gpt":"g p t|g b t|gbt","deepseek":"deep seek|deep sick|deep sea|deepsea","deepl":"deep l|deep el|deep ell|deeple","deepfake":"deep fake","deepfakes":"deep fakes","fitzgerald":"fitz gerald|fits gerald","curtin":"curtain|kurtin","deloitte":"deloit|deloite|de loit|de loyt|delight|de light","nsweduchat":"nsw edu chat|nsw educhat|n s w educhat|new south wales educhat|nsw education chat|edu chat|educhat","edchat":"ed chat","quillbot":"quill bot|quil bot|quilbot|kill bot","grammarly":"grammar lee|grammar ly|grammerly|grammar li","copilot":"co pilot|co pilots","doubao":"dou bao|dough bao|dough bow|doe bao|doe bow|do bao|dobao|dow bao","kimi":"kimmy|kimmie|kimy","qwen":"kwen|q wen|quen|chwen|qianwen|q when","yuanbao":"yuan bao|yuan bow|yuen bao|yuanbow","anthropic":"and tropic|an tropic|anthropics|entropic","openai":"open ai|open a i|open eye","claude":"clawed|claud","oecd":"o e c d|oh e c d|o e cd|oe cd|o ecd","unesco":"you nesco|u nesco|unisco|you ness co","aero":"a e r o|air o|airo","hepi":"h e p i|heppy|heppie|hepy|heppi","talis":"tallis|talus|tallies","robodebt":"robo debt|robot debt|robo dept|robo det|robo debts","cemre":"jemre|jemra|jemrah|jem ray|gem ray|gemra|jem re|gemma","kian":"keon|kean|keyan|kion|kyan|kiaan|keane|ken","heredia":"eredia|heridia|herredia","mello":"mellow|melo|demello|de mellow|de melo","bergin":"burgin|bergen|burgen|bergan","unsw":"u n s w|u nsw|un sw|you n s w|u ns w","une":"u n e|you n e|u ne|university of new england|uni of new england","kpmg":"k p m g|kp mg|kpm g|k pmg|kp m g","ielts":"eyelets|eye elts|i elts|eye lts","toefl":"toe full|toeful|tofel|toffel|toe fl","pte":"p t e|pt e|p te|pearson test of english","csiro":"cs iro|csi ro|c s i ro|csi r o","centrelink":"centre link|center link|centerlink","esafety":"e safety","oaic":"o a i c|o ai c|oai c|o aic|information commissioner","aap":"a a p|double a p|aa p|australian associated press","nsw":"n s w|n sw|ns w","anu":"a n u|a nu|australian national university","jcu":"j c u|jc u|j cu|james cook university|james cook uni","qut":"q u t|q ut|qu t|queensland university of technology","uwa":"u w a|u wa|uw a|university of western australia","wsu":"w s u|ws u|western sydney university|western sydney uni","usyd":"u syd|u sid","unimelb":"uni melb","llm":"l l m|ll m|l lm","genai":"gen ai|gen a i|jen ai","apa":"a p a|ap a|a pa","eal":"e a l|ea l","esl":"e s l|es l|e sl","eap":"e a p|e ap|ea p","pnas":"p n a s|pn as|p n as|pna s","twh":"terawatt hours|terawatt hour|tera watt hours|terra watt hours|t w h","gaokao":"gao kao|gow cow|gao cow|gaokow|gow kao|go cow","fudan":"fu dan|foo dan|foodan","macao":"macau","tiktok":"tik tok|tick tock|tic toc","proctorio":"proctor io|proctor rio|procter io|proctoreo","albanese":"albo|albanesi|albaneezy|albanezy","clare":"claire|clair","mcguirk":"mcgurk|mc guirk|mc gurk|mcgirk|macgurk","bastani":"bastiani|bustani|bass tani|bastany","wandjina":"wanjina|wan jina|wondjina|won jina|wand jina","maori":"mauri|mowry","arxiv":"ar xiv","chatbot":"chat bot","chatbots":"chat bots","cyberbullying":"cyber bullying","proofreading":"proof reading","ghostwriting":"ghost writing","guardrails":"guard rails|guardrail|guard rail","wellbeing":"well being"};
+let LV = null;   // built once per bank
+function stemOf(w) {
+  if (w.length <= 3 || !/^[a-z]+$/.test(w)) return w;
+  let s = w;
+  if (w.length === 4) { if (/[^suia]s$/.test(w)) s = w.slice(0, -1); }        // jobs -> job; bias, plus, this stay
+  else if (/ies$/.test(w)) s = w.slice(0, -3) + 'y';
+  else {
+    const m = w.match(/(?:ations?|ingly|edly|ings?|ments?|ers?|ed|es|ly|ion)$/);
+    if (m) s = w.slice(0, -m[0].length);
+    else if (/[^su]s$/.test(w)) s = w.slice(0, -1);                           // class, focus stay whole
+  }
+  if (s.length < 3) return w;
+  return s.length >= 4 && s.endsWith('e') ? s.slice(0, -1) : s;              // source / sources -> sourc
+}
+function soundOf(w) {   // a rough sound key: consonant skeleton, similar sounds merged
+  const x = w.replace(/ph/g, 'f').replace(/ck|q/g, 'k').replace(/x/g, 'ks').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k')
+    .replace(/g(?=[eiy])/g, 'j').replace(/z/g, 's').replace(/v/g, 'f').replace(/d/g, 't').replace(/b/g, 'p').replace(/sh|ch/g, 'x');
+  const first = /[aeiouy]/.test(x[0]) ? 'a' : x[0];
+  return (first + x.slice(1).replace(/[aeiouyhw]/g, '')).replace(/(.)\1+/g, '$1');
+}
+function liveVocab() {
+  if (LV && LV.bank === BANK) return LV;
+  const phrases = [];
+  for (const [canon, forms] of Object.entries(DICT_ALIAS)) if (DF[canon]) for (const f of forms.split('|')) {
+    // a heard form made of real bank words ("australian catholic university") keeps them and adds the short name
+    const keep = f.split(' ').filter(w => DF[w] && w.length >= 4 && !LIVE_STOP.has(w));
+    phrases.push([f, keep.concat(canon).join(' ')]);
+  }
+  phrases.sort((a, b) => b[0].length - a[0].length);
+  const stems = {}, sounds = {};
+  for (const w of Object.keys(DF)) {
+    if (!/^[a-z]+$/.test(w)) continue;
+    const s = stemOf(w); if (!stems[s] || DF[w] > DF[stems[s]]) stems[s] = w;
+    if (w.length >= 5 && DF[w] <= 12) { const k = soundOf(w); if (k.length >= 3 && (!sounds[k] || DF[w] > DF[sounds[k]])) sounds[k] = w; }
+  }
+  const esc = f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const byFirst = new Map();   // the alias pass only tries the forms whose first word is in the text (fast on a phone)
+  phrases.forEach(([f, c], i) => {
+    const k = f.split(' ')[0];
+    if (!byFirst.has(k)) byFirst.set(k, []);
+    byFirst.get(k).push([i, new RegExp('(^| )' + esc(f) + '(?= |$)', 'g'), c]);
+  });
+  LV = { bank: BANK, byFirst, stems, sounds };
+  return LV;
+}
+const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40,
+  fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const isNumWord = w => Object.prototype.hasOwnProperty.call(NUM, w);
+function liveNumbers(toks) {   // "six thousand" -> 6000, "ninety four percent" -> 94%, "6,000" -> 6000; big numbers also as the cards index them
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (isNumWord(t) || /^\d+$/.test(t)) {
+      let n = isNumWord(t) ? NUM[t] : +t, j = i + 1;
+      if (n >= 20 && n < 100 && n % 10 === 0 && isNumWord(toks[j]) && NUM[toks[j]] < 10) { n += NUM[toks[j]]; j++; }
+      if (toks[j] === 'hundred') { n *= 100; j++; }
+      if (toks[j] === 'thousand') { n *= 1000; j++; }
+      if (toks[j] === 'percent' || (toks[j] === 'per' && toks[j + 1] === 'cent')) { out.push(n + '%'); i = j + (toks[j] === 'per' ? 1 : 0); continue; }
+      if (!isNumWord(t) || j > i + 1 || n >= 10) {
+        out.push(String(n));
+        if (n >= 1000) out.push(String(n % 1000).padStart(3, '0'));   // the card index splits 6,000 into 6 and 000
+        i = j - 1; continue;
+      }
+    }
+    out.push(t);
+  }
+  return out;
+}
+// what the mic heard, or a card's own phrasing -> bank-shaped words: punctuation off, known mis-hearings, numbers,
+// joined words, filler out. Questions and card phrasings go through the same steps, so equal words always meet.
+function liveWords(text) {
+  const L = liveVocab();
+  let s = ' ' + norm(text).replace(/(\d),(?=\d{3})/g, '$1').replace(/[-‐-―\/]/g, ' ').split(/\s+/)
+    .map(w => w.replace(/[^a-z0-9'%$一-鿿]/g, '').replace(/^'+|'+$/g, '').replace(/'s$/, '')).filter(Boolean).join(' ') + ' ';
+  if (LM.alias) {
+    const cand = [];
+    for (const w of new Set(s.trim().split(' '))) for (const x of L.byFirst.get(w) || []) cand.push(x);
+    cand.sort((a, b) => a[0] - b[0]);                     // longest forms first, as listed
+    for (const [, re, c] of cand) s = s.replace(re, '$1' + c);
+  }
+  let toks = s.trim().split(' ').filter(Boolean);
+  if (LM.num) toks = liveNumbers(toks);
+  if (LM.join) {   // spelled-out letters ("a c u") and split words ("deep seek", "turn it in") that make one bank word
+    const out = [];
+    for (let i = 0; i < toks.length; i++) {
+      let hit = 0;
+      for (const k of [4, 3, 2]) {
+        if (i + k > toks.length) continue;
+        const parts = toks.slice(i, i + k), w = parts.join('');
+        const letters = parts.every(p => p.length === 1);
+        if (DF[w] && (letters || w.length >= 5) && !(DF[parts[0]] > 40 && DF[parts[k - 1]] > 40 && !letters)) { out.push(w); hit = k; break; }
+      }
+      if (hit) i += hit - 1; else out.push(toks[i]);
+    }
+    toks = out;
+  }
+  return toks.filter(t => !LIVE_STOP.has(t));
+}
+// the question's words, plus a bank word for each word the bank never uses (same stem, or a rare word that sounds alike)
+function liveTokens(text) {
+  const L = liveVocab(), res = [];
+  for (const t of liveWords(text)) {
+    res.push(t);
+    if (DF[t] || !/^[a-z]+$/.test(t)) continue;
+    if (LM.stem) { const w = L.stems[stemOf(t)]; if (w && w !== t) { res.push(w); continue; } }
+    if (LM.sound && t.length >= 4) { const w = L.sounds[soundOf(t)]; if (w && w !== t) res.push(w); }
+  }
+  return res;
+}
+// Spoken questions rarely use a card's own words, so each card is matched against every way of asking it: its question,
+// its variants and the extra phrasings in the bank (lv), and the best-matching phrasing counts (word overlap weighted by
+// how rare each word is, as a cosine). A smaller share comes from all the card's words together (kw, lw, answer).
+let LX = null;
+const contentStems = s => liveWords(s).map(stemOf);
+function liveIndex() {
+  if (LX && LX.bank === BANK) return LX;
+  const df = {}, cards = [];
+  for (const c of BANK.cards) {
+    const phr = [c.q, ...(c.variants || []), ...(c.lv || [])].map(p => new Set(contentStems(p))).filter(p => p.size);
+    const bag = new Set([...phr.flatMap(p => [...p]), ...contentStems([...(c.kw || []), ...(c.lw || []), c.short || ''].join(' '))]);
+    for (const w of bag) df[w] = (df[w] || 0) + 1;
+    cards.push({ c, phr, bag });
+  }
+  const n = BANK.cards.length, idf = {};
+  for (const w in df) idf[w] = Math.log(1 + n / df[w]);
+  const len = set => Math.sqrt([...set].reduce((s, w) => s + (idf[w] || 0) ** 2, 0)) || 1;
+  for (const x of cards) { x.pl = x.phr.map(len); x.bl = len(x.bag); }
+  LX = { bank: BANK, cards, idf, vocab: Object.keys(idf) };
+  return LX;
+}
+function liveQuery(toks, X) {   // query stems; a word the bank never uses is matched to its closest bank word at reduced weight
+  const q = new Map();
+  for (const t of toks) {
+    const s = stemOf(t);
+    if (X.idf[s]) { q.set(s, Math.max(q.get(s) || 0, 1)); continue; }
+    if (s.length < 5 || !/^[a-z]+$/.test(s)) continue;
+    let best = null, bd = 9;
+    for (const w of X.vocab) {
+      if (w[0] !== s[0] || Math.abs(w.length - s.length) > 2) continue;
+      const d = (w.startsWith(s) || s.startsWith(w)) && Math.min(w.length, s.length) >= 5 ? 1 : lev1(s, w);
+      if (d < bd) { bd = d; best = w; }
+    }
+    if (best && bd <= (s.length >= 7 ? 2 : 1)) q.set(best, Math.max(q.get(best) || 0, 0.7));
+  }
+  return q;
+}
+// the closest cards for what the mic or the keyboard's 🎤 wrote: only the last 30 words count
+function liveMatch(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const toks = liveTokens(words.slice(-30).join(' '));
+  if (!toks.length) return [];
+  const X = liveIndex(), q = liveQuery(toks, X);
+  if (!q.size) return [];
+  const ql = Math.sqrt([...q].reduce((s, [w, g]) => s + (g * X.idf[w]) ** 2, 0)) || 1;
+  const sim = (set, l) => { let m = 0; for (const [w, g] of q) if (set.has(w)) m += g * X.idf[w] ** 2; return m / (ql * l); };
+  // plus the typed search's own score over all the card's words, scaled so the best card gets 1
+  const key = toks.join(' '), old = LM.old ? X.cards.map(x => score(x.c, key)) : null;
+  const oldMax = old ? Math.max(1e-9, ...old) : 1;
+  const out = [];
+  X.cards.forEach((x, k) => {
+    let best = 0;
+    x.phr.forEach((p, i) => { const s = sim(p, x.pl[i]); if (s > best) best = s; });
+    const s = (best + LM.bag * sim(x.bag, x.bl) + (old ? LM.old * old[k] / oldMax : 0)) * (1 + LM.prior * ((x.c.likely || 3) - 3));
+    if (s > 0) out.push([s, x.c]);
+  });
+  return out.sort((a, b) => b[0] - a[0]).slice(0, 3);
+}
+// Where the 🎤 gets its words, in order: (1) claude.ai's dictation (Chrome or Edge on a computer); (2) the browser's
+// own speech recognition, only where the frame lets the page use the mic; (3) everywhere else (every iPhone browser,
+// which is Safari underneath, and phone browsers inside claude.ai's frame) a box that opens the phone keyboard, whose
+// own 🎤 (iPhone dictation, Gboard voice typing) writes the question in. The keyboard's mic needs no permission here.
+const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+// iPhone/iPad (every browser there is Safari underneath): its speech recognition is started once per visit and only
+// paused afterwards, because on iOS 27 a second session can stay deaf until the browser is restarted (WebKit bug 321436)
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  || /[?&]ios\b/.test(location.search);
+function webMicOk() {
+  if (!WSR || live.webBlocked) return false;
+  const fp = document.permissionsPolicy || document.featurePolicy;
+  if (fp && typeof fp.allowsFeature === 'function') { try { return fp.allowsFeature('microphone'); } catch (e) {} }
+  try { return window.top === window.self; } catch (e) { return false; }   // in another site's frame, no policy API (Safari): blocked
+}
+function micInfoText() {
+  return dict && !live.dictOff ? '🎤 Listen in Q&A: ready (tap 🎤 next to the search box).'
+    : webMicOk() ? '🎤 Listen in Q&A: uses this browser’s own mic; if it is blocked, the 🎤 switches to your keyboard’s 🎤. Test it once.'
+    : TOUCH ? '🎤 Listen in Q&A: this browser does not lend the page its mic, so 🎤 opens a box and your keyboard. Then tap the 🎤 on the keyboard. '
+      + 'No 🎤 key on an iPhone: Settings → General → Keyboard → Enable Dictation. Switch the keyboard to English (🌐) first. Test it once in a noisy room.'
+    : '🎤 Listen in Q&A: this browser does not lend the page its mic, so 🎤 opens a box: type the question, or dictate into it (Windows: Windows key + H).';
+}
+function kbdHint() {
+  return TOUCH ? 'Now tap 🎤 on your keyboard and hold the phone up. No 🎤 key? iPhone: Settings → General → Keyboard → Enable Dictation.'
+      + (S.zh ? ' 先把键盘切到英文（🌐），再点键盘上的 🎤。' : ' Keyboard in English (🌐) first.')
+    : 'Type the question, or dictate into the box (Windows: Windows key + H).';
+}
+function liveSetup() { $('#qMic').hidden = false; }   // the keyboard's own mic works in every browser
+function liveHear(t, final) {
+  const now = Date.now();
+  if (now - live.at > 6000) { live.text = ''; live.partial = ''; }   // a new question after a pause
+  live.at = now;
+  if (final) { live.text = (live.text + ' ' + (t || '')).trim(); live.partial = ''; } else live.partial = t || '';
+  clearTimeout(live.timer); live.timer = setTimeout(renderLive, 180);
+}
+function liveState(on, reason) {
+  live.on = on;
+  const b = $('#qMic');
+  b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '■' : '🎤';   // a toggle: the label stays, the pressed state changes
+  if (!on && !live.userStop && reason && !/stopped/.test(reason)) live.msg = (reason === 'hidden' ? 'The mic stopped when the screen was hidden.' : 'The mic stopped.') + ' Tap 🎤 to listen again.';
+  renderLive();
+}
+function liveStart() {
+  live.userStop = false; live.text = ''; live.partial = ''; live.at = Date.now(); live.msg = '';
+  if (dict && !live.dictOff) {    // the page's own dictation: started straight from the tap, nothing awaited before it
+    live.mode = 'dict'; dictTarget = liveRoute;
+    dict.start().catch(e => {
+      const code = e && e.code;
+      if (code === 'not_granted' || code === 'unavailable') {   // no dictation here: the keyboard's own 🎤 takes over
+        live.dictOff = true; live.mode = 'kbd';
+        live.msg = (code === 'not_granted' ? 'The microphone is off for this page.' : 'Dictation is not offered here.') + ' Tap the box, then the 🎤 on your keyboard, or type.';
+      } else live.msg = 'The mic did not start. Tap 🎤 to try again, or search by typing.';
+      liveState(false);
+    });
+    live.on = true; liveState(true);
+    return;
+  }
+  if (!webMicOk()) { liveKbd(); return; }
+  live.mode = 'web';
+  live.heardAt = Date.now(); setTimeout(renderLive, 12500);   // "nothing heard yet" hint if no words come
+  if (live.rec && live.webAlive) {        // the session from the first tap is still running (paused): listen again
+    live.muted = false; web.base = web.len; web.carry = ''; liveState(true); return;
+  }
+  if (live.rec) { const old = live.rec; live.rec = null; try { old.abort(); } catch (e) {} }
+  try {
+    const r = new WSR();
+    r.lang = 'en-AU'; r.continuous = true; r.interimResults = true;
+    live.muted = false; web.base = 0; web.len = 0; web.carry = '';
+    r.onstart = () => {                    // each session (and each restart) begins a new results list
+      if (live.rec !== r) return;
+      live.webOk = true; live.webAlive = true;
+      web.carry = (live.text || '').trim(); web.base = 0; web.len = 0;
+    };
+    // the question's words are rebuilt from the session's own results each time (no blind appending, so a result the
+    // phone revises or repeats is not added twice); a pause of 6 s starts a new question
+    r.onresult = e => {
+      if (live.rec !== r) return;          // a stopped or replaced recognizer never touches the page
+      live.webOk = true; web.len = e.results.length;
+      if (live.muted) return;              // paused (a card is open): the session keeps running, nothing is used
+      const now = Date.now();
+      if (now - live.at > 6000 && (live.text || live.partial)) { web.base = e.resultIndex; web.carry = ''; }
+      live.at = now;
+      const fin = [], tmp = [];
+      for (let i = web.base; i < e.results.length; i++) (e.results[i].isFinal ? fin : tmp).push(e.results[i][0].transcript.trim());
+      live.text = [web.carry, ...fin].filter(Boolean).join(' '); live.partial = tmp.join(' ');
+      clearTimeout(live.timer); live.timer = setTimeout(renderLive, 180);
+    };
+    r.onerror = e => {
+      if (live.rec !== r || e.error === 'no-speech') return;   // silence: onend restarts the same recognizer
+      if (/not-allowed|service-not-allowed/.test(e.error || '') && !live.webOk) {   // never allowed here: from now on the
+        live.webBlocked = true; live.mode = 'kbd';                                     // 🎤 uses the keyboard's own mic
+        live.msg = e.error === 'service-not-allowed' && IOS
+          ? 'Speech is off on this phone: Settings → General → Keyboard → Enable Dictation (or turn on Siri), then reload. For now: tap the box, then 🎤 on your keyboard.'
+          : 'This browser blocks the page’s mic. Tap the box, then the 🎤 on your keyboard.';
+      } else live.msg = ({ network: 'No connection for the mic.', 'audio-capture': 'No microphone found.' }[e.error] || 'The mic stopped.') + ' Tap 🎤 to listen again.';
+      live.userStop = true;            // it worked before (a restart refused after silence): one tap starts it again
+    };
+    // a phone ends recognition after a pause or a time limit; while the 🎤 is on, start it again (a short gap at most)
+    r.onend = () => {
+      if (live.rec !== r) return;
+      if ((live.on || live.muted) && !live.userStop) { try { r.start(); return; } catch (err) {} }   // keep it alive
+      live.rec = null; live.webAlive = false; live.muted = false; liveState(false);
+    };
+    live.rec = r; r.start(); liveState(true);
+  } catch (e) { live.webBlocked = true; live.rec = null; liveKbd(); }   // could not even start: straight to the keyboard box
+}
+// The keyboard box: focused straight from the tap, so the phone opens its keyboard; the keyboard's 🎤 types the question
+// in and each change is matched like the live mic. A pause of 6 s starts a new question (only the new words count).
+const kbd = { base: 0, prev: '', blurAt: 0 };
+function liveKbd() {
+  live.mode = 'kbd'; live.text = ''; live.partial = ''; live.at = Date.now();
+  kbd.base = 0; kbd.prev = '';
+  const ta = $('#liveType');
+  $('#live').hidden = false; ta.hidden = false; ta.value = ''; $('#qa').classList.add('kbd');
+  live.on = true;
+  ta.focus();
+  liveState(true);
+}
+function kbdInput() {
+  const ta = $('#liveType'), v = ta.value, now = Date.now();
+  if (v.length < kbd.base) kbd.base = 0;
+  else if (now - live.at > 6000 && kbd.prev.trim()) kbd.base = kbd.prev.length;   // a new question after a pause
+  kbd.prev = v; live.at = now;
+  live.text = v.slice(kbd.base).trim(); live.partial = '';
+  ta.scrollTop = ta.scrollHeight;          // the newest words stay in view
+  clearTimeout(live.timer); live.timer = setTimeout(renderLive, 180);
+}
+function liveStop() {
+  if (live.mode === 'web' && IOS && live.rec && live.webAlive) {   // iPhone: pause only; the session keeps running
+    live.muted = true; live.text = ''; live.partial = ''; liveState(false); return;
+  }
+  live.userStop = true;
+  if (live.mode === 'dict' && dict) dict.stop().catch(() => {});
+  if (live.mode === 'kbd' && document.activeElement === $('#liveType')) $('#liveType').blur();   // closes the keyboard and its mic
+  const r = live.rec; live.rec = null;     // detached first, so its late onend/onerror do nothing
+  if (r) { try { r.abort(); } catch (e) {} }
+  liveState(false);
+}
+function liveStopIfOn() { if (live.on) liveStop(); }
+function liveOpen(id) {
+  liveStop();
+  if (live.mode === 'kbd') { kbdClear(); renderLive(); }   // that question is answered: the next 🎤 starts clean
+  openCard(id);
+}
+function kbdClear() { $('#liveType').value = ''; kbd.base = 0; kbd.prev = ''; live.text = ''; live.partial = ''; }
+function renderLive() {
+  const box = $('#live');
+  const words = (live.text + ' ' + live.partial).trim().split(/\s+/).filter(Boolean);
+  box.hidden = !(live.on || words.length || live.msg);
+  const kbShow = live.mode === 'kbd' && !box.hidden;
+  $('#qa').classList.toggle('kbd', kbShow);
+  $('#liveType').hidden = !kbShow;
+  if (box.hidden) return;
+  $('#liveDot').className = 'rec' + (live.on ? '' : ' off');
+  const kb = live.mode === 'kbd';
+  $('#live').classList.toggle('kbdon', kb && live.on);
+  const st = kb ? (live.on ? (words.length ? 'Tap a card when you see it' : TOUCH ? 'Waiting for your keyboard’s 🎤…' : 'Type or dictate the question…') : (live.msg || 'Keyboard closed · tap the box to go on'))
+    : live.on ? (words.length ? 'Listening · tap a card to stop'
+      : Date.now() - (live.heardAt || 0) > 12000 && live.mode === 'web'
+        ? 'Nothing heard yet. If words never appear: close the browser completely, reopen this page, tap 🎤 once.'
+        : 'Listening… the question will appear here')
+    : (live.msg || (live.muted ? 'Paused · tap 🎤 for the next question' : 'Mic off'));
+  if ($('#liveState').textContent !== st) $('#liveState').textContent = st;   // announced only when it changes
+  $('#liveType').hidden = !kb;              // the box itself shows what the keyboard wrote
+  const hint = $('#liveHint'), showHint = kb && live.on && !words.length;
+  hint.hidden = !showHint;
+  if (showHint && hint.textContent !== kbdHint()) hint.textContent = kbdHint();
+  const win = words.slice(-30).join(' ');
+  const heard = $('#liveHeard');
+  heard.textContent = win && !kb ? (words.length > 30 ? '… ' : '') + '“' + win + '”' : '';
+  heard.scrollTop = heard.scrollHeight;     // the newest words stay in view
+  const best = $('#liveBest'), more = $('#liveMore');
+  const sig = win + '|' + (S.zh ? 1 : 0);
+  if (sig === live.sig) return;            // same words: the cards stay put, so a tap on one is never lost to a redraw
+  live.sig = sig;
+  best.replaceChildren(); more.replaceChildren();
+  if (!win) return;
+  const top = liveMatch(win);
+  if (!top.length) { best.append(el('div', { class: 'empty', text: 'No close card yet. If nothing fits: Not in my notes.' })); return; }
+  const [s0, c0] = top[0];
+  const sure = top.length < 2 || s0 >= top[1][0] * 1.3;
+  best.append(el('button', { class: 'best' + (sure ? ' sure' : ''), onclick: () => liveOpen(c0.id) },
+    el('span', { class: 'lab', text: sure ? 'Most likely' : 'Maybe' }),
+    el('span', { class: 'rq', text: c0.q }), el('span', { class: 'ra', text: c0.short }),
+    S.zh && c0.cue_zh ? el('span', { class: 'cz', text: c0.cue_zh }) : null));
+  for (const [, c] of top.slice(1)) more.append(el('button', { class: 'row', onclick: () => liveOpen(c.id) }, el('span', { class: 'rq', text: c.q })));
+}
+// a tap on ■ (or on New question) must not first take the focus away from the box, or the tap would read as a new start
+const keepBoxFocus = e => { if (live.mode === 'kbd' && live.on) e.preventDefault(); };
+$('#qMic').addEventListener('mousedown', keepBoxFocus);
+$('#liveNew').addEventListener('mousedown', keepBoxFocus);
+$('#qMic').addEventListener('click', () => {
+  if (live.on || (live.mode === 'kbd' && Date.now() - kbd.blurAt < 600)) liveStop(); else liveStart();
+});
+$('#liveNew').addEventListener('click', () => {
+  live.text = ''; live.partial = ''; live.msg = ''; live.at = Date.now();
+  if (live.mode === 'kbd') { kbdClear(); $('#liveType').focus(); }
+  renderLive();
+});
+{
+  const ta = $('#liveType');
+  ta.addEventListener('input', kbdInput);
+  ta.addEventListener('focus', () => {
+    if (live.mode !== 'kbd' || live.on) return;
+    if (Date.now() - live.at > 6000) kbdClear();    // back after a pause: a new question, not the old one plus more
+    live.userStop = false; live.msg = ''; live.at = Date.now(); liveState(true);
+  });
+  ta.addEventListener('blur', () => { if (live.mode === 'kbd' && live.on) { kbd.blurAt = Date.now(); live.userStop = true; liveState(false); } });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ta.blur(); } });   // Done/Enter closes the keyboard
+}
+liveSetup();
+
+// ------------------------------------------------------------------ optional account sync and practice capabilities
+let db = null, userId = null, syncState = 'Your marks are saved on this phone.';
+async function syncUp() {
+  if (!db || !userId) return;
+  try { await db.doc('data/users/' + userId + '/state/notes').set({ json: JSON.stringify(S), updated: S.updated }); syncState = 'Synced to your account ' + new Date().toLocaleTimeString(); const p = $('#syncInfo'); if (p) p.textContent = syncState; } catch (e) {}
+}
+async function capabilities() {
+  if (!window.claude || !window.claude.use) return;
+  try {
+    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (d && u) {
+      const id = await u.id();
+      if (id) {
+        db = d; userId = id;
+        const timer = setTimeout(() => {}, 10000);
+        try {
+          const snap = await db.doc('data/users/' + userId + '/state/notes').get();
+          clearTimeout(timer);
+          const data = snap && (snap.data ? snap.data() : snap);
+          if (data && data.json && data.updated > (S.updated || 0)) {
+            const remote = JSON.parse(data.json);
+            const keep = { tab: S.tab, t0: S.t0, screen: S.screen };
+            S = Object.assign({}, DEF, remote, keep);
+            try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+            applyTheme();
+            showTab(S.tab);
+          }
+          syncState = 'Your marks sync between your phone and laptop.';
+        } catch (e) { clearTimeout(timer); }
+      }
+    }
+  } catch (e) {}
+  try { sample = await window.claude.use('sample'); } catch (e) { sample = null; }
+  try { dict = await window.claude.use('dictation'); } catch (e) { dict = null; }
+  if (dict) {   // one set of handlers; each mic button points dictTarget at its own panel before starting
+    dict.onPartial(e => { if (dictTarget && dictTarget.partial) dictTarget.partial(e); });
+    dict.onFinal(e => { if (dictTarget && dictTarget.final) dictTarget.final(e); });
+    dict.onState(e => { if (dictTarget && dictTarget.state) dictTarget.state(e); });
+  }
+  liveSetup();
+  { const mi = $('#micInfo'); if (mi) mi.textContent = micInfoText(); }
+  try { speech.tts = await window.claude.use('tts'); } catch (e) { speech.tts = null; }
+  if (S.tab === 'practice') renderPractice();
+}
+
+// ------------------------------------------------------------------ boot
+async function loadBank() {
+  try {
+    const r = await fetch('qa_cards.json', { cache: 'no-cache' });
+    BANK = await r.json();
+    indexCards();
+    setTimeout(() => { try { liveIndex(); } catch (e) {} }, 2000);   // the 🎤 matching index, ready before the first question
+  } catch (e) {
+    BANK = { categories: [], cards: [], sources: [] };
+    $('#qaList').replaceChildren(el('div', { class: 'empty', text: 'Could not load the answers. Check the connection and reload once.' }));
+    return;
+  }
+  if (S.tab !== 'talk') showTab(S.tab); else updateWhere();
+}
+const hash = (location.hash || '').slice(1);
+if (['talk', 'qa', 'practice', 'prep'].includes(hash)) S.tab = hash;
+showTab(S.tab);
+loadBank();
+capabilities();
+})();
+</script>
+
+</body></html>
