@@ -102,8 +102,17 @@ button { cursor: pointer; touch-action: manipulation; }
 .cue.cut2 .en::after { content: " 超时再删"; font-size: max(11px, .55em); color: var(--dim); }
 .skipnow .cue.cut1 .en, .skipnow .cue.cut2 .en { text-decoration: line-through; color: var(--bad); }
 .cue .hk { font-size: max(11px, .55em); color: var(--dim); font-weight: 500; vertical-align: .2em; margin-left: .3em; }
-.cue.past { opacity: .38; }
-.cue.now .en { color: var(--kian); }
+/* follow my voice (1 Dec): colour and background only, so the cue sizes never change */
+#cues.follow .cue { border-radius: 8px; }
+#cues.follow .cue.now { background: var(--panel2); background: color-mix(in srgb, var(--kian) 16%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kian) 55%, transparent); }
+#cues.follow .cue.past .en, #cues.follow .cue.past .mk, #cues.follow .cue.past .zh, #cues.follow .cue.past .hk, #cues.follow .cue.past .re { color: var(--dim); }
+@media (prefers-reduced-motion: no-preference) { #cues.follow .cue { transition: background-color .15s, color .15s; } }
+#tNext.ready { box-shadow: 0 0 0 3px var(--ok); }
+.pacerow { display: flex; align-items: center; gap: 8px; } .pacerow .paceinfo { flex: 1; min-width: 0; }
+#followArm { flex: none; height: 22px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); color: var(--sub); font-size: 14px; line-height: 1; }
+.fdot { background: transparent; border: 2px solid var(--dim); box-sizing: border-box; }
+.fdot.fon { background: var(--kian); border-color: var(--kian); }
+.fdot.flost { background: transparent; border-color: var(--bad); }
 .nextprev { color: var(--dim); font-size: 16px; padding-block: 4px; border-top: 1px dashed var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .talk-ctrl { display: grid; grid-template-columns: 60px 1fr 64px 68px; gap: 8px; padding-block: 8px 10px; }
 .talk-ctrl #tAsk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 20px; line-height: 1; }
@@ -248,11 +257,12 @@ textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px soli
     <div class="where" id="where">Talk <small>· ready</small></div>
     <div class="clock idle" id="clock">0:00</div>
     <div class="dot" id="wakeDot" title="Screen wake"></div>
+    <div class="dot fdot" id="followDot" hidden></div>
   </header>
 
   <main class="view wrap" id="talk" aria-label="Talk notes">
     <div class="talk-head"><span class="sn" id="tSn">S6</span><span class="st" id="tSt"></span><span class="bud" id="tBud"></span></div>
-    <div><div class="pace" id="pace"><i id="paceBar"></i></div><div class="paceinfo" id="paceInfo">Tap Start when you say “Thank you, Cemre.”</div></div>
+    <div><div class="pace" id="pace"><i id="paceBar"></i></div><div class="pacerow"><div class="paceinfo" id="paceInfo">Tap Start when you say “Thank you, Cemre.”</div><button id="followArm" hidden>👂 Follow</button></div></div>
     <div class="cues" id="cues" aria-live="polite"></div>
     <div class="nextprev" id="nextPrev"></div>
     <div class="talk-ctrl">
@@ -308,12 +318,361 @@ textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px soli
 </script>
 
 <script>
+/* TalkFollow: the voice follower (built and measured in scratchpad voicefollow/proto, 1 Dec) */
+// follow.js - Talk-screen voice follower, prototype (1 Dec). Plain JS: can be pasted into the page's IIFE
+// (drop the UMD wrapper and reuse the page's own norm/lev1/stemOf/soundOf/NUM), or require()d in node for tests.
+// It never moves backwards on its own, never touches audio, and does nothing at all until it is fed words.
+(function (root) {
+'use strict';
+
+// ---- copied verbatim from index.html: norm (l.538), lev1 (l.539-545), stemOf (l.973-985), soundOf (l.986-991), NUM (l.1017-1020)
+function norm(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[’‘]/g, "'"); }
+function lev1(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+function stemOf(w) {
+  if (w.length <= 3 || !/^[a-z]+$/.test(w)) return w;
+  let s = w;
+  if (w.length === 4) { if (/[^suia]s$/.test(w)) s = w.slice(0, -1); }
+  else if (/ies$/.test(w)) s = w.slice(0, -3) + 'y';
+  else {
+    const m = w.match(/(?:ations?|ingly|edly|ings?|ments?|ers?|ed|es|ly|ion)$/);
+    if (m) s = w.slice(0, -m[0].length);
+    else if (/[^su]s$/.test(w)) s = w.slice(0, -1);
+  }
+  if (s.length < 3) return w;
+  return s.length >= 4 && s.endsWith('e') ? s.slice(0, -1) : s;
+}
+function soundOf(w) {
+  const x = w.replace(/ph/g, 'f').replace(/ck|q/g, 'k').replace(/x/g, 'ks').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k')
+    .replace(/g(?=[eiy])/g, 'j').replace(/z/g, 's').replace(/v/g, 'f').replace(/d/g, 't').replace(/b/g, 'p').replace(/sh|ch/g, 'x');
+  const first = /[aeiouy]/.test(x[0]) ? 'a' : x[0];
+  return (first + x.slice(1).replace(/[aeiouyhw]/g, '')).replace(/(.)\1+/g, '$1');
+}
+const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40,
+  fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const isNumWord = w => Object.prototype.hasOwnProperty.call(NUM, w);
+
+// ---- talk-specific normalisation (new) -------------------------------------------------------------
+// numbers as the page's liveNumbers (l.1021-1040) without its "000" split, plus a year said in two halves ("20 24")
+function talkNumbers(toks) {
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (isNumWord(t) || /^\d+$/.test(t)) {
+      let n = isNumWord(t) ? NUM[t] : +t, j = i + 1;
+      if (n >= 20 && n < 100 && n % 10 === 0 && isNumWord(toks[j]) && NUM[toks[j]] < 10) { n += NUM[toks[j]]; j++; }
+      if (toks[j] === 'hundred') { n *= 100; j++; }
+      if (toks[j] === 'thousand') { n *= 1000; j++; }
+      if (!isNumWord(t) || j > i + 1 || n >= 10) { out.push(String(n)); i = j - 1; continue; }
+    }
+    out.push(t);
+  }
+  const y = [];
+  for (let i = 0; i < out.length; i++) {
+    if (/^(19|20)$/.test(out[i]) && /^\d\d$/.test(out[i + 1] || '')) { y.push(out[i] + out[i + 1]); i++; } else y.push(out[i]);
+  }
+  return y;
+}
+// likely mis-hearings of this talk's own names and terms (subset of the page's DICT_ALIAS l.971, plus talk words)
+const TALK_ALIAS = { ai: 'a i|ay i', ban: 'band|bands', cemre: 'jemre|jemra|jemrah|jem ray|gem ray|gemra|jem re|gemma|jamie',
+  fitzgerald: 'fitz gerald|fits gerald', curtis: 'curtiss|kurtis', abc: 'a b c|abcs', uncritical: 'un critical|and critical|an critical',
+  judgement: 'judgment', alex: 'alec|alix|alexa' };
+// spoken filler and grammar words: they say nothing about where he is in the script
+const TSTOP = new Set(('um uh er erm ah oh hmm mm the a an is are was were be been being am it its this that these those to of in on at for ' +
+  'and or but if so as by with from i you we they he she my our your their me us them his her do does did done have has had will ' +
+  'would can could should might must may not no yes yeah ok okay well just really very also there here what when who why how which ' +
+  'then than now about into up out like get got go going one all some any more much let').split(' '));
+
+function words(text) {   // raw words: punctuation off, hyphens split, contractions cut back to their head word
+  return norm(text).replace(/(\d),(?=\d{3})/g, '$1').replace(/[-‐-―\/→=·…]/g, ' ').split(/\s+/)
+    .map(w => w.replace(/[^a-z0-9']/g, '').replace(/^'+|'+$/g, '').replace(/n't$/, '').replace(/'(s|ve|re|ll|d|m)$/, ''))
+    .filter(Boolean);
+}
+
+// ---- the script model ------------------------------------------------------------------------------
+// One unit per chunk. A unit's words: its full sentence ("say") and its keyword cue ("en"); an audience-question chunk
+// also gets its reply lines ("re", "rs") at half weight, so his reply ("Thanks! That's my first point.") keeps the
+// follower on the question instead of pulling it to the next line. Rare words weigh more (log N/df over all chunks).
+function makeTalkModel(TALK, P = {}) {
+  const wMin = P.wMin != null ? P.wMin : 0.25, repair = P.repair !== false;
+  const vocab = new Set();
+  const all = [];
+  TALK.screens.forEach((sc, si) => sc.chunks.forEach((c, ci) => all.push({ si, ci, c })));
+  for (const { c } of all) for (const w of words(c.say + ' ' + c.en + ' ' + (c.ask ? (c.re || '') + ' ' + (c.rs || '') : ''))) vocab.add(w);
+  const aliases = [];
+  if (repair) for (const [canon, forms] of Object.entries(TALK_ALIAS)) for (const f of forms.split('|'))
+    aliases.push([new RegExp('(^| )' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?= |$)', 'g'), '$1' + canon]);
+  aliases.sort((a, b) => b[0].source.length - a[0].source.length);
+  // heard text -> tokens {w: word, s: stem, k: sound key of the word, ks: sound key of the stem}
+  function tokens(text) {
+    let s = ' ' + words(text).join(' ') + ' ';
+    for (const [re, c] of aliases) s = s.replace(re, c);
+    let t = talkNumbers(s.trim().split(' ').filter(Boolean));
+    if (repair) {   // split words that make one script word ("home work", "a b c", "feed back")
+      const out = [];
+      for (let i = 0; i < t.length; i++) {
+        let hit = 0;
+        for (const k of [3, 2]) {
+          if (i + k > t.length) continue;
+          const parts = t.slice(i, i + k), w = parts.join('');
+          if (vocab.has(w) && (parts.every(p => p.length === 1) || w.length >= 5) && !TSTOP.has(w)) { out.push(w); hit = k; break; }
+        }
+        if (hit) i += hit - 1; else out.push(t[i]);
+      }
+      t = out;
+    }
+    return t.filter(w => !TSTOP.has(w)).map(w => { const st = stemOf(w); return { w, s: st, k: soundOf(w), ks: soundOf(st) }; });
+  }
+  const df = Object.create(null);
+  for (const x of all) {
+    const c = x.c;
+    x.main = new Set(tokens(c.say + ' ' + c.en).map(t => t.s));
+    x.reply = new Set(c.ask ? tokens((c.re || '') + ' ' + (c.rs || '')).map(t => t.s).filter(s => !x.main.has(s)) : []);
+    for (const s of new Set([...x.main, ...x.reply])) df[s] = (df[s] || 0) + 1;
+  }
+  const N = all.length, W = s => Math.max(wMin, Math.log(N / (df[s] || 1)));
+  for (const x of all) {
+    x.w = Object.create(null);
+    for (const s of x.main) x.w[s] = W(s);
+    for (const s of x.reply) x.w[s] = 0.5 * W(s);
+    x.total = [...x.main].reduce((a, s) => a + x.w[s], 0) || 1;
+    x.snd = Object.create(null);
+    if (repair) for (const t of tokens(x.c.say + ' ' + x.c.en + (x.c.ask ? ' ' + (x.c.re || '') : ''))) if (x.w[t.s] != null) {
+      if (t.w.length >= 4) x.snd[t.k] = t.s;
+      if (t.s.length >= 4) x.snd[t.ks] = t.s;
+    }
+    x.stems = Object.keys(x.w);
+    x.optional = !!(x.c.cut || x.c.askcut);
+    x.ask = !!x.c.ask;
+  }
+  const screens = TALK.screens.map((sc, si) => ({ id: sc.id, units: all.filter(x => x.si === si) }));
+  return { TALK, screens, tokens, df, N, repair };
+}
+
+// how well one heard token fits one unit: its own stem, else a sound-alike (0.7), else one letter off (0.6)
+function matchScore(tok, u, repair) {
+  const w = u.w[tok.s];
+  if (w != null) return w;
+  if (!repair) return 0;
+  if (tok.w.length >= 4) { const s = u.snd[tok.k] || u.snd[tok.ks]; if (s) return 0.7 * u.w[s]; }
+  if (tok.s.length >= 5 && /^[a-z]+$/.test(tok.s)) {
+    for (const s of u.stems) if (s[0] === tok.s[0] && s.length >= 5 && lev1(tok.s, s) <= (tok.s.length >= 8 ? 2 : 1)) return 0.6 * u.w[s];
+  }
+  return 0;
+}
+
+const DEF = {
+  a: 0.3,        // cost of moving on to the next line
+  skipReq: 2.5,  // cost of passing over a line he must say
+  skipOpt: 0.4,  // cost of passing over an optional line (cut, askcut)
+  sigma: 1.0,    // extra cost of entering the next screen's lines
+  la: 2,         // how many of the next screen's lines are watched
+  th1: 1.0,      // evidence (path-score margin) needed to move the highlight one line on
+  evMin: 1,      // distinct matched words needed for that (before the line is finished)
+  thAsk: 1.5,    // extra margin to leave an audience-question line (their answers and his reply are not in the script)
+  thJump: 1.5,   // extra margin per required line passed over
+  evAsk: 2,      // distinct matched words needed to leave an audience-question line
+  thDone: 0.5,   // margin to move on once the highlighted line is finished (most of its words heard, utterance ended)
+  doneProg: 0.55, // share of a line's words (by weight) that counts as "finished"
+  upMode: 'prog', // 'final': and the utterance has ended (a final result); 'prog': the share alone
+  thScreen: 2.0, // margin for "the next slide has started"
+  evScreen: 2,   // distinct matched words of the next screen for that
+  maxAhead: 3,   // the highlight never moves more than this many required lines at once
+  maxT: 140, keepT: 70,
+  interim: true, // use interim (not yet final) words
+  mode: 'glow',  // 'glow': the Next button lights up; 'auto': the screen turns by itself; 'off': no screen help
+  autoMinDwell: 5000, swallowMs: 8000,
+  repair: true,
+};
+
+// ---- the aligner: a left-to-right path over the screen's lines (plus the first lines of the next screen) -------------
+// Each heard word either belongs to the line the path is on (score = its weight if the line has it, else 0) or moves the
+// path on (small cost), passing over lines costs more (little for optional lines). Best path by dynamic programming,
+// recomputed from the screen's start on every update (13 lines x <=140 words: about 25k steps).
+function align(units, toks, s0, P, repair) {
+  const K = units.length, T = toks.length, NEG = -1e9;
+  const cost = units.map(u => u.la0 ? P.a + P.sigma : P.a);
+  const skip = units.map(u => (u.optional ? P.skipOpt : P.skipReq));
+  const C = [0]; for (let i = 0; i < K; i++) C.push(C[i] + skip[i]);   // C[m] = sum of skip costs of units < m
+  const tr = (j, k) => (k === j ? 0 : cost[k] + C[k] - C[j + 1]);
+  let D = new Array(K).fill(NEG);
+  for (let k = s0; k < K; k++) D[k] = k === s0 ? 0 : -(cost[k] + C[k] - C[s0 + 1]) - 0;
+  const BP = [];
+  const E = [];
+  for (let t = 0; t < T; t++) {
+    const e = units.map(u => matchScore(toks[t], u, repair));
+    E.push(e);
+    const nd = new Array(K).fill(NEG), bp = new Int16Array(K);
+    for (let k = s0; k < K; k++) {
+      let best = NEG, arg = k;
+      for (let j = s0; j <= k; j++) { const v = D[j] - tr(j, k); if (v > best) { best = v; arg = j; } }
+      nd[k] = best + e[k]; bp[k] = arg;
+    }
+    BP.push(bp); D = nd;
+  }
+  return { D, BP, E };
+}
+function pathTo(A, k, T) {   // unit index of each token on the best path ending in unit k
+  const p = new Array(T);
+  for (let t = T - 1; t >= 0; t--) { p[t] = k; k = A.BP[t][k]; }
+  return p;
+}
+
+function makeFollower(model, opts = {}) {
+  const P = Object.assign({}, DEF, opts);
+  const F = {
+    P, on: false, paused: false, screen: 0, d: 0, s0: 0, log: [], tail: [], anchor: 0, ptr: 0, skipIdx: -1, skipWords: 0,
+    glow: false, glowStreak: 0, pend: -1, pendScreen: -1, prog: 0, enteredAt: 0, autoAt: -1e9, mem: {}, heardAt: 0, matchedAt: 0, offScript: 0,
+    events: [], onChange: null,
+  };
+  const unitsFor = si => {
+    const cur = model.screens[si].units.map(u => Object.assign({}, u, { la: false, la0: false }));
+    const nx = model.screens[si + 1];
+    if (nx && P.la > 0) nx.units.slice(0, P.la).forEach((u, i) => cur.push(Object.assign({}, u, { la: true, la0: i === 0 })));
+    return cur;
+  };
+  F.units = unitsFor(0);
+  const nCur = () => model.screens[F.screen].units.length;
+  const emit = (type, now, extra) => { const ev = Object.assign({ type, t: now, screen: F.screen, d: F.d, glow: F.glow }, extra || {}); F.events.push(ev); if (F.onChange) F.onChange(ev); };
+  const seq = () => F.log.concat(F.tail).slice(F.anchor);
+
+  F.start = (screen, now) => { F.on = true; F.paused = false; F.mem = {}; F.pend = -1; F.enter(screen, now, 0, F.log.length + F.tail.length); };
+  F.stop = now => { F.on = false; emit('stop', now); };
+  F.enter = (screen, now, d, anchor) => {
+    F.screen = screen; F.units = unitsFor(screen); F.d = d; F.s0 = d; F.anchor = anchor; F.glow = false; F.glowStreak = 0;
+    F.prog = 0; F.upNext = false; F.enteredAt = now; emit('screen', now);
+  };
+  // a Next / Back tap (or the auto turn). Words he already said of the new screen's first lines are carried over.
+  F.setScreen = (screen, now, how = 'tap') => {
+    if (!F.on) { F.screen = screen; return; }
+    F.mem[F.screen] = F.d;
+    const back = screen < F.screen;
+    let anchor = F.log.length + F.tail.length, d = F.mem[screen] != null ? F.mem[screen] : 0;   // back or forward: where he had got to
+    if (!back && screen === F.screen + 1) {
+      const toks = seq();
+      if (toks.length) {
+        const A = align(F.units, toks, F.s0, P, model.repair);
+        let k = 0; for (let i = 1; i < F.units.length; i++) if (A.D[i] > A.D[k]) k = i;
+        const p = pathTo(A, k, toks.length);
+        let first = -1, lastCur = -1;
+        for (let t = 0; t < toks.length; t++) {
+          if (F.units[p[t]].la) { if (first < 0) first = t; }
+          else if (A.E[t][p[t]] > 0) lastCur = t;
+        }
+        const from = first >= 0 ? first : lastCur + 1;
+        anchor = F.anchor + Math.max(from, toks.length - 12);   // at most the last 12 words come along
+        const end = F.units[p[toks.length - 1]];
+        if (end.la && !end.la0 && A.E[toks.length - 1].some((e, u) => e > 0 && u === p[toks.length - 1])) d = Math.max(d, end.ci);   // already on its 2nd line
+      }
+    }
+    F.enter(screen, now, d, Math.min(anchor, F.log.length + F.tail.length));
+    if (how === 'auto') F.autoAt = now;
+  };
+  F.pause = now => { F.paused = true; F.tail = []; emit('pause', now); };
+  // back from the Q&A detour: only words after this moment count (an open interim result: skip the words already in it)
+  F.resume = (results, now) => {
+    F.paused = false;
+    const n = results.length, last = results[n - 1];
+    if (last && !last.f) { F.ptr = n - 1; F.skipIdx = n - 1; F.skipWords = (last.t || '').trim().split(/\s+/).filter(Boolean).length; }
+    else { F.ptr = n; F.skipIdx = -1; }
+    F.tail = []; F.s0 = F.d;
+    F.anchor = F.log.length;   // the detour's words never mix with the talk's
+    emit('resume', now);
+  };
+  F.newSession = () => { F.log.push(...F.tail); F.tail = []; F.ptr = 0; F.skipIdx = -1; };
+  // results: the recognizer's list for this session, [{t: transcript, f: isFinal}] (SpeechRecognitionResultList adapter)
+  F.onResults = (results, now) => {
+    if (!F.on || F.paused) return;
+    if (results.length < F.ptr) F.newSession();
+    const tail = [];
+    for (let i = F.ptr; i < results.length; i++) {
+      let txt = results[i].t || '';
+      if (i === F.skipIdx) txt = txt.trim().split(/\s+/).slice(F.skipWords).join(' ');
+      const tk = model.tokens(txt);
+      if (results[i].f && i === F.ptr) { F.log.push(...tk); F.ptr = i + 1; if (F.skipIdx === i) F.skipIdx = -1; }
+      else if (P.interim || results[i].f) tail.push(...tk);
+    }
+    F.tail = tail;
+    F.update(now);
+  };
+  F.update = now => {
+    if (F.anchor > F.log.length + F.tail.length) F.anchor = F.log.length + F.tail.length;
+    let toks = seq();
+    if (toks.length > P.maxT) { F.anchor = F.log.length + F.tail.length - P.keepT; F.s0 = F.d; toks = seq(); }
+    if (!toks.length) return;
+    F.heardAt = now;
+    const U = F.units, A = align(U, toks, F.s0, P, model.repair), T = toks.length;
+    let k = F.s0; for (let i = F.s0 + 1; i < U.length; i++) if (A.D[i] > A.D[k]) k = i;
+    let stay = -1e9; for (let j = F.s0; j <= F.d; j++) stay = Math.max(stay, A.D[j]);
+    const p = pathTo(A, k, T);
+    const lastCur = nCur() - 1;
+    // the indicator: did any of the last 12 words fit the lines around the highlight?
+    let hit = 0; for (let t = Math.max(0, T - 12); t < T; t++) if (A.E[t].some((e, u) => e > 0 && u >= F.d - 1 && u <= F.d + 3)) hit++;
+    F.offScript = hit === 0 && T >= 12;
+    if (A.E[T - 1].some(e => e > 0)) F.matchedAt = now;
+    // move the highlight on
+    if (k > F.d) {
+      // the path is already in the next screen: highlight the last line of this one he was heard saying
+      let goal = Math.min(k, lastCur);
+      if (k > lastCur) { goal = F.d; for (let t = 0; t < T; t++) if (p[t] <= lastCur && p[t] > goal && A.E[t][p[t]] > 0) goal = p[t]; }
+      const ev = new Set(), seen = new Set(); let req = 0;
+      for (let t = 0; t < T; t++) if (p[t] > F.d && A.E[t][p[t]] > 0) { ev.add(toks[t].s); seen.add(p[t]); }
+      for (let m = F.d + 1; m < goal; m++) if (!U[m].optional && !seen.has(m)) req++;   // required lines passed over unheard
+      const margin = A.D[k] - stay;
+      const need = (F.upNext && goal === F.d + 1 ? P.thDone : P.th1) + (U[F.d].ask ? P.thAsk : 0) + req * P.thJump;
+      const needEv = Math.max(F.upNext && goal === F.d + 1 ? 1 : P.evMin, U[F.d].ask ? P.evAsk : 1) + (req > 0 ? 1 : 0);
+      if (goal > F.d && req <= P.maxAhead && margin >= need && ev.size >= needEv) {
+        // a step of one line moves at once; a bigger jump needs the same target in two updates in a row
+        if (goal - F.d >= 2 && !(F.pend === goal && F.pendScreen === F.screen)) { F.pend = goal; F.pendScreen = F.screen; }
+        else { F.d = goal; F.prog = 0; F.upNext = false; F.pend = -1; emit('move', now, { margin, ev: ev.size }); }
+      } else F.pend = -1;
+    } else F.pend = -1;
+    // progress inside the highlighted line: share of its words (by weight) heard on the path's stretch in it
+    {
+      const got = new Set();
+      for (let t = 0; t < T; t++) if (p[t] === F.d && A.E[t][F.d] > 0 && U[F.d].main.has(toks[t].s)) got.add(toks[t].s);
+      const pr = [...got].reduce((a, s) => a + U[F.d].w[s], 0) / U[F.d].total;
+      if (pr > F.prog) F.prog = Math.min(1, pr);
+      // "up next": the highlighted line is finished and he has stopped (the last result is final): mark the line below
+      if (!F.upNext && F.d < lastCur && F.prog >= P.doneProg && (P.upMode === 'prog' || !F.tail.length)) { F.upNext = true; emit('upnext', now); }
+    }
+    // the next screen has started?
+    if (k > lastCur && P.mode !== 'off') {
+      const ev = new Set();
+      for (let t = 0; t < T; t++) if (p[t] > lastCur && A.E[t][p[t]] > 0) ev.add(toks[t].s);
+      let stayS = -1e9; for (let j = F.s0; j <= lastCur; j++) stayS = Math.max(stayS, A.D[j]);
+      const ok = A.D[k] - stayS >= P.thScreen && ev.size >= P.evScreen;
+      F.glowStreak = ok ? F.glowStreak + 1 : 0;
+    } else F.glowStreak = 0;
+    if (!F.glow && F.glowStreak >= 2) { F.glow = true; emit('glow', now); }
+    if (F.glow && P.mode === 'auto' && now - F.enteredAt >= P.autoMinDwell && F.screen + 1 < model.screens.length) {
+      const remainingReq = U.slice(F.d + 1, lastCur + 1).some(u => !u.optional);
+      if (!remainingReq || F.d >= lastCur - 1) { emit('auto', now); F.setScreen(F.screen + 1, now, 'auto'); }
+    }
+  };
+  // a Next tap that lands just after an auto turn is the same turn, not another one
+  F.swallowNext = now => P.mode === 'auto' && now - F.autoAt < P.swallowMs && F.d <= 1;
+  return F;
+}
+
+const api = { norm, stemOf, soundOf, talkNumbers, words, makeTalkModel, makeFollower, align, matchScore, DEF, TSTOP };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TalkFollow = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 (() => {
 'use strict';
 // ------------------------------------------------------------------ storage (per device; optional account sync below)
 const KEY = 'kian-notes-v1';
 const DEF = { tab: 'talk', screen: 0, t0: null, splits: [], theme: 'dark', cue: 26, zh: true, step: false, pins: [], recent: [],
-  rating: {}, drill: [], find: [], runs: [], checks: {}, classMode: false, updated: 0 };
+  rating: {}, drill: [], find: [], runs: [], checks: {}, classMode: false, follow: false, updated: 0 };
 let S = Object.assign({}, DEF);
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign({}, DEF, JSON.parse(raw)); } catch (e) {}
 let saveTimer = null;
@@ -352,6 +711,7 @@ const tabs = [...document.querySelectorAll('.tabs button')];
 function showTab(t) {
   if (S.classMode && t === 'practice') t = 'qa';
   if (t !== 'qa') liveStopIfOn();          // the Q&A mic listens only on the Q&A screen
+  followTab(t);
   if (dict && dictTarget && dictTarget !== liveRoute) { dict.stop().catch(() => {}); dictTarget = null; }   // a Practice mic never outlives its panel
   S.tab = t; save(false);
   for (const b of tabs) b.setAttribute('aria-selected', String(b.dataset.tab === t));
@@ -424,6 +784,7 @@ function renderTalk() {
   $('#tNext').textContent = !S.t0 ? 'Start' : (nx ? (nx.id === 'hand' ? 'Next ▶ Alex' : 'Next ▶ ' + nx.sn) : 'Done');
   $('#tBack').disabled = S.screen === 0;
   fitCues();
+  followPaint();
   paceTick();
   updateWhere();
 }
@@ -459,7 +820,8 @@ function paceTick() {
   const pace = $('#pace');
   if (!pace.dataset.marks) { for (const p of TALK.plan) pace.append(el('b', { style: 'left:' + (p.cum / 180 * 100) + '%' })); pace.dataset.marks = '1'; }
   const info = $('#paceInfo');
-  if (!S.t0) { info.textContent = 'Tap Start when you say “Thank you, Cemre.”'; info.className = 'paceinfo'; $('#cues').classList.remove('skipnow'); return; }
+  if (!S.t0) { info.textContent = S.follow && followAvail() ? 'Start at “Thank you, Cemre.”' : 'Tap Start when you say “Thank you, Cemre.”'; info.className = 'paceinfo';   // shorter beside the 👂 chip: one line, same cue size
+    $('#cues').classList.remove('skipnow'); return; }
   const p = planFor(S.screen);
   let behind = 0;
   if (p) behind = t - p.cum;
@@ -470,17 +832,17 @@ function paceTick() {
   else info.textContent = t > 180 ? 'Over 3:00: say “Alex will answer it.” now' : 'Hand over by ' + mmss(TALK.plan[TALK.plan.length - 1].cum);
   $('#cues').classList.toggle('skipnow', !!skip);
 }
-setInterval(() => { if (S.t0) { paceTick(); updBackTalk(); } }, 500);
+setInterval(() => { if (S.t0) { paceTick(); updBackTalk(); } followTick(); }, 500);
 function talkNext() {
   const now = Date.now();
   if (now - lastTap < 400) return;
   lastTap = now;
-  if (!S.t0) { S.t0 = Date.now(); S.splits = []; keepAwake(); save(); renderTalk(); return; }
-  if (S.screen < TALK.screens.length - 1) { S.splits.push(Math.round(elapsed())); S.screen++; save(); renderTalk(); }
-  else { S.splits.push(Math.round(elapsed())); S.runs.unshift({ at: Date.now(), splits: S.splits.slice(), live: true }); S.runs = S.runs.slice(0, 12); S.t0 = null; S.screen = 0; save(); paceTick(); showTab('qa'); }
+  if (!S.t0) { S.t0 = Date.now(); S.splits = []; keepAwake(); save(); followStart(); renderTalk(); return; }
+  if (S.screen < TALK.screens.length - 1) { S.splits.push(Math.round(elapsed())); S.screen++; save(); followScreen(); renderTalk(); }
+  else { S.splits.push(Math.round(elapsed())); S.runs.unshift({ at: Date.now(), splits: S.splits.slice(), live: true }); S.runs = S.runs.slice(0, 12); S.t0 = null; S.screen = 0; save(); followEnd(); paceTick(); showTab('qa'); }
 }
 $('#tNext').addEventListener('click', talkNext);
-$('#tBack').addEventListener('click', () => { if (S.screen > 0) { S.screen--; save(); renderTalk(); } });
+$('#tBack').addEventListener('click', () => { if (S.screen > 0) { S.screen--; save(); followScreen(); renderTalk(); } });
 // tapping the cue area also advances, but not near the screen edges or with two fingers
 let cueDownY = 0;
 $('#cues').addEventListener('pointerdown', e => { cueDownY = e.clientY; });
@@ -506,12 +868,91 @@ $('#qa').addEventListener('click', e => {
   if (Date.now() - askAt < 500 && !e.target.closest('#qMic,#backTalkBtn,#liveType')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 $('#backTalkBtn').addEventListener('click', () => showTab('talk'));
+// ------------------------------------------------------------------ follow my voice (1 Dec, off by default)
+// The 👂 tap makes the page's one recognizer (muted); Start turns the follower on; the highlight shows the cue he is
+// saying, forward only, within the shown slide; the Next button gets a ring when the next slide has clearly started.
+// It never changes the slide, never scrolls, never makes a sound. If the mic stops, the screen goes back to today's look.
+const FW = { state: 'off', F: null, model: null, lastRes: null, heardAt: 0 };
+const fwRes = R => R ? Array.from(R, r => ({ t: r[0] ? r[0].transcript : '', f: !!r.isFinal })) : [];
+function followAvail() { return !IN_FRAME && webMicOk(); }
+function followArmed() { return FW.state !== 'off' && FW.state !== 'lost'; }
+const followNeedsRestart = () => IOS && live.webOk && !live.rec;   // iPhone: a second session in one Safari launch is deaf
+function followArm() {
+  if (!S.follow || !followAvail() || S.t0) return;
+  if (followNeedsRestart()) { FW.state = 'lost'; followPaint(); return; }
+  live.mode = 'web'; live.userStop = false;
+  if (!(live.rec && (live.webAlive || live.starting))) {
+    try { webRecCreate(true); } catch (e) { live.starting = false; live.rec = null; FW.state = 'lost'; followPaint(); return; }
+  }
+  live.muted = true;
+  keepAwake();                             // from the 👂 tap on: a locked screen would end the one session
+  if (!FW.model) FW.model = TalkFollow.makeTalkModel(TALK);
+  FW.F = TalkFollow.makeFollower(FW.model); FW.F.onChange = () => followPaint();
+  FW.state = 'armed'; FW.heardAt = Date.now(); followPaint();
+}
+$('#followArm').addEventListener('click', followArm);
+// every engine call is guarded: Start, Next, Back, Done and tab changes never depend on the follower
+function followSafe(fn) { try { fn(); } catch (e) { followLost(); } }
+function followStart() {
+  if (!followArmed() || !FW.F) return;
+  const now = Date.now();
+  followSafe(() => { FW.F.start(0, now); FW.F.resume(fwRes(FW.lastRes), now); FW.state = 'listening'; FW.heardAt = now; });   // only words after Start count
+}
+function followScreen() { if (FW.F && FW.F.on) followSafe(() => FW.F.setScreen(S.screen, Date.now())); }
+function followEnd() { if (FW.F && FW.F.on) followSafe(() => FW.F.stop(Date.now())); if (followArmed()) FW.state = 'armed'; followPaint(); }
+function followTab(t) {
+  const F = FW.F; if (!F || !F.on) return;
+  followSafe(() => {
+    if (t !== 'talk' && !F.paused) { F.pause(Date.now()); FW.state = 'paused'; }
+    else if (t === 'talk' && F.paused) { F.resume(fwRes(FW.lastRes), Date.now()); FW.state = 'listening'; FW.heardAt = Date.now(); }
+  });
+  followPaint();
+}
+function followHear(R) {
+  FW.lastRes = R;
+  const F = FW.F;
+  if (!F || !F.on || F.paused || FW.state === 'lost') return;
+  const now = Date.now();
+  FW.heardAt = now; if (FW.state === 'idle') FW.state = 'listening';
+  try { F.onResults(fwRes(R), now); } catch (e) { followLost(); return; }
+  followPaint();
+}
+function followLost() { if (!followArmed()) return; try { if (FW.F && FW.F.on) FW.F.stop(Date.now()); } catch (e) {} FW.state = 'lost'; followPaint(); }
+function followTick() {   // 20 s without any result while he talks: today's look again (the follower keeps its place)
+  if (FW.state === 'listening' && S.tab === 'talk' && Date.now() - FW.heardAt > 20000) { FW.state = 'idle'; followPaint(); }
+}
+function followOff() {
+  try { if (FW.F && FW.F.on) FW.F.stop(Date.now()); } catch (e) {}
+  FW.F = null; FW.state = 'off';
+  if (!IOS && live.rec && !live.on) {   // a computer: no one-session rule, so the muted 👂 recognizer is closed (the mic light goes off)
+    const r = live.rec; live.rec = null; live.webAlive = false; live.starting = false; live.muted = false; live.userStop = true;
+    try { r.abort(); } catch (e) {}
+  }
+  followPaint();
+}
+function followPaint() {
+  const on = !!S.follow && FW.state !== 'off';
+  const dot = $('#followDot');
+  dot.hidden = !on;
+  dot.className = 'dot fdot' + (FW.state === 'listening' ? ' fon' : FW.state === 'lost' ? ' flost' : '');
+  dot.title = { armed: 'Follow: ready, starts with Start', listening: 'Follow: listening', idle: 'Follow: no words heard', paused: 'Follow: paused', lost: 'Follow: the mic stopped, talk as usual' }[FW.state] || '';
+  const arm = $('#followArm');
+  arm.hidden = !(S.follow && !S.t0 && followAvail());
+  arm.textContent = followArmed() ? '👂 Ready' : followNeedsRestart() ? '👂 Restart Safari' : FW.state === 'lost' ? '👂 Try again' : '👂 Follow';
+  arm.title = followNeedsRestart() ? 'This iPhone can listen only once per Safari launch: close Safari fully, reopen this page, then tap 👂' : '';
+  const box = $('#cues'); box.classList.toggle('follow', on);
+  const F = FW.F;
+  const show = !!(F && F.on && !F.paused && FW.state === 'listening' && S.tab === 'talk' && F.screen === S.screen && (F.d > 0 || F.matchedAt >= F.enteredAt));
+  let i = 0;
+  for (const c of box.children) { c.classList.toggle('past', show && i < F.d); c.classList.toggle('now', show && i === F.d); i++; }
+  $('#tNext').classList.toggle('ready', !!(show && F.glow));
+}
 function updBackTalk() {
   const bar = $('#backTalk');
   bar.hidden = !(talkLive() && S.tab === 'qa');
   if (!bar.hidden) $('#backTalkBtn').textContent = '◀ Back to talk · ' + TALK.screens[S.screen].sn + ' · ' + mmss(elapsed());
 }
-$('#clock').addEventListener('dblclick', () => { S.t0 = null; S.screen = 0; save(); renderTalk(); updBackTalk(); });
+$('#clock').addEventListener('dblclick', () => { S.t0 = null; S.screen = 0; save(); followEnd(); renderTalk(); updBackTalk(); });
 function openScript(i) {
   const sc = TALK.screens[i];
   const body = el('div', { class: 'scroll wrap script' });
@@ -708,6 +1149,7 @@ const speech = {
   tts: null,
   ok() { return !!(this.tts || ('speechSynthesis' in window)); },
   async say(text) {
+    if (live.webAlive || live.starting || followArmed()) return;   // sound would end the one listening session
     try { if (this.tts) { await this.tts.speak(text, { language: 'en', rate: 0.9 }); return; } } catch (e) {}
     try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
@@ -915,6 +1357,13 @@ function renderPrep() {
   set.append(el('div', { class: 'btns', style: 'margin-top:8px' }, ...[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']].map(([v, l]) => el('button', { class: 'btn' + (S.theme === v ? ' primary' : ''), onclick: () => { S.theme = v; save(); applyTheme(); renderPrep(); }, text: l })),
     el('button', { class: 'btn' + (S.zh ? ' primary' : ''), onclick: () => { S.zh = !S.zh; save(); renderPrep(); }, text: '中文提示 ' + (S.zh ? 'on' : 'off') })));
   b.append(set);
+  const fp = el('div', { class: 'panel' }, el('h2', { text: 'Follow my voice · 跟读高亮' }));
+  if (followAvail()) {
+    fp.append(el('div', { class: 'btns' }, el('button', { class: 'btn' + (S.follow ? ' primary' : ''), onclick: () => { S.follow = !S.follow; if (!S.follow) followOff(); save(); renderPrep(); followPaint(); }, text: 'Follow ' + (S.follow ? 'on' : 'off') })));
+    fp.append(el('p', { class: 'stat', text: 'On Talk, tap 👂 before your turn (on Cemre’s last slide): it listens but does nothing until Start. The line you are saying gets a grey band; lines you have said turn grey; it never jumps back and never turns the page; Next gets a green ring when you have started the next slide. Dot: grey = ready or no words, amber = following, red ring = the mic stopped (just talk as usual).' }));
+    fp.append(el('p', { class: 'stat', text: '用前：Siri 或听写打开（English Australia）；Safari aA → 网站设置 → 麦克风 → 允许；上课前彻底关掉 Safari 再打开这一页，之后先别试麦克风；锁屏或切换 App 会让它停。课上用之前先问 Mr Heath，并自己练一遍。' }));
+  } else fp.append(el('p', { class: 'stat', text: 'Only in Safari or Chrome with the GitHub Pages link (not inside Claude), where the page can use the mic itself.' }));
+  b.append(fp);
   const jp = el('div', { class: 'panel' }, el('h2', { text: 'Backup slides' }));
   for (const j of FR.jumps) jp.append(el('div', { class: 'check', text: j }));
   b.append(jp);
@@ -1224,7 +1673,7 @@ function liveStart() {
   if (!webMicOk()) { liveKbd(); return; }
   live.mode = 'web';
   live.heardAt = Date.now(); setTimeout(renderLive, 12500);   // "nothing heard yet" hint if no words come
-  if (live.rec && live.webAlive) {        // the session from the first tap is still running (paused): listen again
+  if (live.rec && (live.webAlive || live.starting)) {   // the session from an earlier tap is running (paused) or starting: listen again
     live.muted = false; web.carry = '';
     // his own words may still be an open (interim) result that the question's words will be added to: start at that
     // result and skip the words already in it (counted, since iOS may change their case and punctuation)
@@ -1233,13 +1682,19 @@ function liveStart() {
     liveState(true); return;
   }
   if (live.rec) { const old = live.rec; live.rec = null; try { old.abort(); } catch (e) {} }
-  try {
+  try { webRecCreate(false); liveState(true); }
+  catch (e) { live.starting = false; live.webBlocked = true; live.rec = null; liveKbd(); }   // could not even start: straight to the keyboard box
+}
+// the browser's own recognizer, made straight from a tap: by the Q&A 🎤 (listening) or by the Talk 👂 (muted until Start)
+function webRecCreate(muted) {
+  {
     const r = new WSR();
     r.lang = 'en-AU'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 4;   // soft voices: more guesses
-    live.muted = false; web.base = 0; web.len = 0; web.carry = '';
+    live.muted = !!muted; web.base = 0; web.len = 0; web.carry = '';
     r.onstart = () => {                    // each session (and each restart) begins a new results list
       if (live.rec !== r) return;
-      live.webOk = true; live.webAlive = true;
+      live.webOk = true; live.webAlive = true; live.starting = false;
+      FW.lastRes = null; if (FW.F) FW.F.newSession();   // the follower reads the new list from its start
       web.carry = (live.text || '').trim(); web.base = 0; web.len = 0; web.skipIdx = -1; web.tailFinal = true;
     };
     // the question's words are rebuilt from the session's own results each time (no blind appending, so a result the
@@ -1249,6 +1704,7 @@ function liveStart() {
       live.webOk = true; web.len = e.results.length;
       const tl = e.results[e.results.length - 1];
       web.tailFinal = !tl || tl.isFinal; web.tailWords = tl ? tl[0].transcript.trim().split(/\s+/).filter(Boolean).length : 0;
+      followHear(e.results);               // the talk follower reads its own copy (it decides whether it is listening)
       if (live.muted) return;              // paused (a card is open): the session keeps running, nothing is used
       const now = Date.now();
       if (now - live.at > 6000 && (live.text || live.partial)) { web.base = e.resultIndex; web.carry = ''; if (web.base > web.skipIdx) web.skipIdx = -1; }
@@ -1279,10 +1735,11 @@ function liveStart() {
     r.onend = () => {
       if (live.rec !== r) return;
       if ((live.on || live.muted) && !live.userStop) { try { r.start(); return; } catch (err) {} }   // keep it alive
-      live.rec = null; live.webAlive = false; live.muted = false; liveState(false);
+      live.rec = null; live.webAlive = false; live.muted = false; live.starting = false; liveState(false);
+      followLost();                        // the follower quietly goes back to today's look
     };
-    live.rec = r; r.start(); liveState(true);
-  } catch (e) { live.webBlocked = true; live.rec = null; liveKbd(); }   // could not even start: straight to the keyboard box
+    live.rec = r; live.starting = true; r.start();
+  }
 }
 // The keyboard box: focused straight from the tap, so the phone opens its keyboard; the keyboard's 🎤 types the question
 // in and each change is matched like the live mic. A pause of 6 s starts a new question (only the new words count).
@@ -1306,13 +1763,13 @@ function kbdInput() {
   clearTimeout(live.timer); live.timer = setTimeout(renderLive, 180);
 }
 function liveStop() {
-  if (live.mode === 'web' && IOS && live.rec && live.webAlive) {   // iPhone: pause only; the session keeps running
+  if (live.mode === 'web' && (IOS || followArmed()) && live.rec && (live.webAlive || live.starting)) {   // iPhone (or follow on): pause only; the session keeps running
     live.muted = true; live.text = ''; live.partial = ''; live.alt = ''; liveState(false); return;
   }
   live.userStop = true;
   if (live.mode === 'dict' && dict) dict.stop().catch(() => {});
   if (live.mode === 'kbd' && document.activeElement === $('#liveType')) $('#liveType').blur();   // closes the keyboard and its mic
-  const r = live.rec; live.rec = null;     // detached first, so its late onend/onerror do nothing
+  const r = live.rec; live.rec = null; live.starting = false; live.webAlive = false;   // detached first, so its late onend/onerror do nothing
   if (r) { try { r.abort(); } catch (e) {} }
   liveState(false);
 }
